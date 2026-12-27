@@ -321,6 +321,16 @@ input,select,textarea{border-radius:10px!important}
 .res-heures{cursor:pointer}.res-hdet{display:none;margin-top:10px;border-top:1px solid rgb(255 255 255/.3);padding-top:8px}.res-heures.ouvert .res-hdet{display:block}
 .res-hdet span{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}.res-hdet b{font:700 13px Manrope,'DM Sans',sans-serif!important;margin:0!important;display:inline!important}
 
+.mo-jour .day-t{text-align:center}.mo-jour .day-t b{display:block;font:400 22px "DM Serif Display",serif}.mo-jour .day-t small{color:var(--mute);font-size:13px}
+.mo-ctl{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0}.mo-ctl button{width:54px;min-height:54px;padding:0;font-size:22px}
+.mo-ctl .mo-plus{background:var(--ag,#9c7464);color:#fff;border:0}.mo-ctl b{font:700 40px Manrope,"DM Sans",sans-serif;min-width:110px;text-align:center}
+#mo-save{width:100%}
+.mo-l{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px dashed var(--line)}.mo-l b{font-weight:700}
+.mo-tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-weight:700}.mo-tot b{font:700 22px Manrope,"DM Sans",sans-serif}
+.ctl-al{border-radius:12px;padding:12px 14px;margin-bottom:8px;background:color-mix(in srgb,var(--err) 14%,var(--card));color:var(--err)}.ctl-al.ok{background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok)}
+.ctl-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.ctl-r small{display:block;color:var(--mute);font-size:12px}
+.chip.ko{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:color-mix(in srgb,var(--err) 14%,transparent);color:var(--err);white-space:nowrap}
+.ctl-s{font-size:12px;color:var(--mute);text-align:right}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -443,9 +453,20 @@ section.glisse{animation:glisse .32s ease-out}
 </div>
 </section>
 
+<!-- MONITEUR (son propre écran) -->
+<section id="v-monit" hidden>
+<div class="card mo-jour"><div class="day-t"><b id="mo-jour"></b><small>Mes heures aujourd'hui</small></div>
+<div class="mo-ctl"><button type="button" class="soft" data-mo="-1" aria-label="Une heure de moins">−</button><b id="mo-h">0</b><button type="button" class="soft" data-mo="demi" aria-label="Une demi-heure de plus ou de moins">½</button><button type="button" class="mo-plus" data-mo="1" aria-label="Une heure de plus">+</button></div>
+<button type="button" class="big" id="mo-save">Envoyer mes heures</button>
+<p id="mo-msg" class="msg" role="status"></p>
+<p class="note" style="text-align:center;margin:6px 0 0">Tu peux corriger tes heures jusqu'à minuit.</p></div>
+<div class="card"><h2 id="mo-mois-t">Mon mois</h2><div id="mo-liste"></div></div>
+</section>
+
 <!-- MONITEURS (patronne) -->
 <section id="v-moniteurs" hidden>
 <div class="hero mo-hero" id="m-hero"></div>
+<div class="card" id="ctl-card" style="margin-top:14px" hidden><h2>Contrôle des heures</h2><div id="ctl-corps"></div></div>
 <div class="card" style="margin-top:14px"><h2>Heures du mois</h2><p class="note" style="margin:-4px 0 12px">Touche un moniteur pour son taux, son virement et le paiement.</p><div id="m-list"></div></div>
 <details class="sec card" data-sec-id="m-histo" style="margin-top:14px"><summary><b>Sur les 6 derniers mois</b></summary><div id="m-histo"></div></details>
 <details class="sec card" data-sec-id="m-jours" style="margin-top:14px"><summary><b>Détail jour par jour</b></summary>
@@ -465,6 +486,7 @@ section.glisse{animation:glisse .32s ease-out}
 <details class="sec card" data-sec-id="equipe" open><summary><span class="si"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg></span><b>Équipe</b><small id="eq-nb"></small></summary>
 <div id="s-list"></div>
 <div id="d-box" hidden><div id="d-list"></div></div>
+<div id="ma-list"></div>
 <button type="button" class="ajout-acces" id="sf-ouvre">+ Nouvel accès</button>
 <form id="sf" class="stackf" novalidate hidden>
 <div><label for="s-nom">Prénom</label><input id="s-nom" type="text"></div>
@@ -547,18 +569,19 @@ if(cfg.emulator){auth.useEmulator('http://'+cfg.emulator.auth,{disableWarnings:t
 // Hors connexion : Firebase garde une copie locale et met les envois en attente.
 fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 if('serviceWorker' in navigator&&!cfg.emulator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const C={dir:fs.collection('recap_direction'),ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
+const C={ma:fs.collection('recap_moniteurs_acces'),hm:fs.collection('recap_heures_mon'),dir:fs.collection('recap_direction'),ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
 
 let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],recapsJour=[],unsubs=[],unsubMois=null;
 let mois=today().slice(0,7);
 
 // ---------- écrans ----------
-const ECRANS=['login','refus','saisie','tableau','moniteurs','reglages'];
+const ECRANS=['login','refus','saisie','tableau','moniteurs','reglages','monit'];
 function montrer(v){{const el=$('v-'+v);if(el&&el.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.remove('glisse');void el.offsetWidth;el.classList.add('glisse')}}if(v==='tableau'&&role==='patronne')setTimeout(renderJour,900);$('chargement').hidden=true;if(['tableau','moniteurs'].includes(v)){aDefiler=true;requestAnimationFrame(()=>requestAnimationFrame(defiler))}ECRANS.forEach(x=>$('v-'+x).hidden=x!==v);$('t-haut').hidden=!['tableau','moniteurs'].includes(v);$('t-day').hidden=v!=='tableau';$('t-mois-box').hidden=v!=='moniteurs';['saisie','tableau','moniteurs','reglages'].forEach(x=>{const a=$('n-'+x);x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 function route(){
   if(!role)return;
   let v=location.hash.slice(1);
-  if(role!=='patronne')v='saisie';
+  if(role==='moniteur')v='monit';
+  else if(role!=='patronne')v='saisie';
   else if(!['tableau','moniteurs','reglages','saisie'].includes(v))v='tableau';
   montrer(v);
 }
@@ -592,6 +615,8 @@ auth.onAuthStateChanged(async u=>{
   try{const s=await C.sec.doc(moi).get();if(s.exists){maFiche=s.data();role='secretaire';return demarrerSecretaire()}}catch(e){}
   // patronne ? (seuls les propriétaires peuvent lister les secrétaires)
   try{await C.sec.limit(1).get();role='patronne';return demarrerPatronne()}catch(e){}
+  // moniteur ?
+  try{const x=await C.ma.doc(moi).get();if(x.exists){maFicheMon=x.data();role='moniteur';return demarrerMoniteur()}}catch(e){}
   montrer('refus');
 });
 
@@ -695,10 +720,26 @@ $('r-heures').addEventListener('focusin',e=>{if(e.target.matches('input')&&e.tar
 $('r-heures').addEventListener('focusout',e=>{if(e.target.matches('input'))e.target.value=fmtIn(lireH(e.target.value))});
 $('r-agence').addEventListener('change',()=>renderHeuresForm({}));
 
+
+// Compare, jour par jour, les heures notées par la secrétaire et celles notées par le moniteur lui-même.
+let ctlCle='',ctlData=[];
+function chargerCtl(ag){const k=ag+'_'+mois;if(ctlCle===k)return;ctlCle=k;ctlData=[];
+  C.hm.where('agence','==',ag).where('mois','==',mois).get().then(q=>{if(ctlCle!==k)return;ctlData=q.docs.map(d=>d.data());renderCtl()}).catch(()=>{})}
+function renderCtl(){const ag=$('t-agence').value,acc=accesMon.filter(x=>x.agence===ag);$('ctl-card').hidden=!acc.length;if(!acc.length)return;chargerCtl(ag);
+  const auj=today(),rs=recapsMois.filter(r=>r.agence===ag),ecarts=[],bilan=[];
+  acc.forEach(a=>{const mo=ctlData.filter(x=>x.monId===a.monId),dates=new Set([...mo.map(x=>x.date),...rs.filter(r=>(r.heures||{})[a.monId]>0).map(r=>r.date)]);let ts=0,tm=0;
+    [...dates].sort().forEach(d=>{if(d>auj)return;const sec=+((rs.find(r=>r.date===d)||{}).heures||{})[a.monId]||0,lui=+(mo.find(x=>x.date===d)||{}).heures||0;ts+=sec;tm+=lui;if(Math.abs(sec-lui)>0.01)ecarts.push({a,d,sec,lui})});
+    bilan.push({a,ts,tm})});
+  const jl=d=>{const [y,m,j]=d.split('-');return new Date(+y,+m-1,+j).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'})};
+  const diff=(x)=>{const v=x.lui-x.sec;return(v>0?'+':'−')+fmtH(Math.abs(v)).replace(' h ',' h ')};
+  $('ctl-corps').innerHTML=(ecarts.length?`<div class="ctl-al">⚠️ <b>${ecarts.length} écart${ecarts.length>1?'s':''}</b> ce mois-ci à vérifier</div>`:'<div class="ctl-al ok">✓ Tout correspond ce mois-ci</div>')
+    +ecarts.sort((x,y)=>y.d.localeCompare(x.d)).map(x=>`<div class="ctl-r"><span><b>${esc(x.a.nom)}</b> · ${esc(jl(x.d))}<small>Secrétaire ${x.sec?fmtH(x.sec):'rien noté'} · ${esc(x.a.nom)} ${x.lui?fmtH(x.lui):'rien noté'}</small></span><span class="chip ko">${diff(x)}</span></div>`).join('')
+    +`<div class="ctl-b"><div class="totx-h" style="margin-top:12px">Sur le mois</div>${bilan.map(x=>`<div class="ctl-r"><span><b>${esc(x.a.nom)}</b></span><span class="ctl-s">secrétaire ${fmtH(x.ts)} · lui ${fmtH(x.tm)}${Math.abs(x.ts-x.tm)<0.01?' ✓':''}</span></div>`).join('')}</div>`}
 const monOuverts=new Set();
 $('m-list').addEventListener('click',e=>{if(e.target.closest('.mc-det'))return;const c=e.target.closest('.mc');if(!c)return;const id=c.dataset.monId;monOuverts.has(id)?monOuverts.delete(id):monOuverts.add(id);c.classList.toggle('ouvert')});
 function renderMoniteurs(){
   if(!$('m-list'))return;
+  try{renderCtl()}catch(e){}
   renderHisto();
   const ag=$('t-agence').value,fiche=agences.find(a=>a.id===ag),mons=(fiche?.moniteurs)||[];
   $('m-ag-nom').textContent=nomAg(ag)||'l\'agence';
@@ -818,6 +859,25 @@ function bravo(){const b=$('bravo');b.classList.remove('on');void b.offsetWidth;
 $('bravo').addEventListener('click',()=>$('bravo').classList.remove('on'));
 
 
+
+// ---------- moniteur : il note ses propres heures (test sur Tremblay) ----------
+let maFicheMon=null,moVal=0,moMois=[];
+async function demarrerMoniteur(){
+  chercherPrenom();$('nav').hidden=true;teinte(maFicheMon.agence);
+  const [y,m,d]=today().split('-');$('mo-jour').textContent=new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
+  $('mo-mois-t').textContent='Mon mois de '+new Date(+y,+m-1,1).toLocaleDateString('fr-FR',{month:'long'});
+  try{const x=await C.hm.doc(maFicheMon.agence+'_'+maFicheMon.monId+'_'+today()).get();if(x.exists){moVal=+x.data().heures||0;$('mo-save').textContent='Mettre à jour mes heures'}}catch(e){}
+  majMo();
+  unsubs.push(C.hm.where('agence','==',maFicheMon.agence).where('monId','==',maFicheMon.monId).where('mois','==',today().slice(0,7)).onSnapshot(q=>{moMois=q.docs.map(d=>d.data());renderMoMois()},()=>{}));
+  route()}
+const majMo=()=>{$('mo-h').textContent=fmtIn(moVal)};
+function renderMoMois(){const L=[...moMois].sort((a,b)=>b.date.localeCompare(a.date)),T=L.reduce((a,x)=>a+(+x.heures||0),0);
+  $('mo-liste').innerHTML=(L.map(x=>{const [y,m,d]=x.date.split('-');return`<div class="mo-l"><span>${esc(new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}</span><b>${fmtH(x.heures)}</b></div>`}).join('')||'<p class="empty">Rien pour l\'instant ce mois-ci.</p>')+`<div class="mo-tot"><span>Total du mois</span><b>${fmtH(T)}</b></div>`}
+$('v-monit').addEventListener('click',e=>{const b=e.target.closest('[data-mo]');if(!b)return;const k=b.dataset.mo;moVal=k==='demi'?(moVal%1>=0.5?moVal-0.5:moVal+0.5):moVal+(+k);moVal=Math.max(0,Math.min(24,moVal));majMo()});
+$('mo-save').addEventListener('click',async()=>{const f=maFicheMon,d=today(),b=$('mo-save');b.disabled=true;msg('mo-msg','Envoi…');
+  try{await C.hm.doc(f.agence+'_'+f.monId+'_'+d).set({agence:f.agence,monId:f.monId,date:d,mois:d.slice(0,7),heures:moVal,maj:firebase.firestore.FieldValue.serverTimestamp()});msg('mo-msg','✓ Tes heures sont envoyées ('+fmtH(moVal)+').','ok');b.textContent='Mettre à jour mes heures';bravo()}
+  catch(err){msg('mo-msg','Envoi refusé. Demande à ta responsable de vérifier ton accès.','err')}b.disabled=false});
+
 // ---------- secrétaire ----------
 async function demarrerSecretaire(){
   chercherPrenom();
@@ -842,6 +902,7 @@ function demarrerPatronne(){
     premiere=false;
     agences=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ordre||0)-(b.ordre||0));renderAgences();
   },()=>{}));
+  unsubs.push(C.ma.onSnapshot(s=>{accesMon=s.docs.map(d=>({mail:d.id,...d.data()}));renderAccesMon();renderMoniteurs()},()=>{}));
   unsubs.push(C.dir.onSnapshot(s=>{direction=s.docs.map(d=>({mail:d.id,...d.data()}));renderDir()},()=>{}));
   unsubs.push(C.sec.onSnapshot(s=>{secretaires=s.docs.map(d=>({mail:d.id,...d.data()})).sort((a,b)=>(a.nom||a.mail).localeCompare(b.nom||b.mail));renderSecr()},()=>{}));
   unsubs.push(C.jours.where('date','==',today()).onSnapshot(s=>{recapsJour=s.docs.map(d=>d.data());renderJour()},()=>{}));
@@ -853,7 +914,7 @@ function renderAgences(){
   const opts=agences.map(a=>`<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('');
   const sel=$('r-agence'),cur=sel.value;sel.innerHTML=opts||'<option value="">Aucune agence</option>';if(agences.some(a=>a.id===cur))sel.value=cur;
   const ta=$('t-agence'),tc=ta.value;ta.innerHTML=opts;if(agences.some(a=>a.id===tc))ta.value=tc;majSeg();
-  const sa=$('s-ag'),sc=sa.value;sa.innerHTML=opts+'<option value="__direction">Direction (accès complet)</option>';if(sc==='__direction')sa.value=sc;else if(agences.some(a=>a.id===sc))sa.value=sc;
+  const sa=$('s-ag'),sc=sa.value;sa.innerHTML=opts+'<option value="__direction">Direction (accès complet)</option>'+agences.filter(a=>MON_TEST.includes(a.id)).flatMap(a=>(a.moniteurs||[]).filter(m=>m.actif!==false).map(m=>`<option value="__mon:${esc(a.id)}:${esc(m.id)}">Moniteur — ${esc(m.nom)} (${esc(a.nom)})</option>`)).join('');if(sc.startsWith('__mon:')&&[...sa.options].some(o=>o.value===sc))sa.value=sc;else if(sc==='__direction')sa.value=sc;else if(agences.some(a=>a.id===sc))sa.value=sc;
   $('a-list').innerHTML=agences.map(a=>`<div class="ag"><span class="n">${esc(a.nom)}</span><button type="button" class="soft" data-del="${esc(a.id)}">Retirer</button></div>`).join('')||'<p class="empty">Aucune agence.</p>';
   chargerExistant();renderSecr();renderJour();renderTableau();renderHeuresForm();
 }
@@ -867,13 +928,21 @@ $('d-list').addEventListener('click',async e=>{
   try{await C.dir.doc(b.dataset.dret).delete();msg('s-msg','Accès direction retiré.','ok')}catch(err){msg('s-msg','Impossible de retirer cet accès.','err')}
 });
 
+
+const MON_TEST=['tremblay'];   // test : accès moniteurs seulement pour Tremblay
+let accesMon=[];
+function renderAccesMon(){majCompteurs();$('ma-list').innerHTML=accesMon.map(x=>`<div class="ag pers">${avatar(x.nom||x.mail,'#b07d6e')}<span class="n">${esc(x.nom||x.mail)}<small>${esc(x.mail)}</small></span><span class="tag" style="--c:#b07d6e">Moniteur</span><span class="act"><button type="button" class="soft" data-mdp="${esc(x.mail)}">Nouveau mot de passe</button><button type="button" class="soft" data-maret="${esc(x.mail)}">Retirer</button></span></div>`).join('')}
+$('ma-list').addEventListener('click',async e=>{const m=e.target.closest('[data-mdp]');
+  if(m){try{await auth.sendPasswordResetEmail(m.dataset.mdp);msg('s-msg','E-mail envoyé à '+m.dataset.mdp+' pour choisir un nouveau mot de passe.','ok')}catch(err){msg('s-msg','Impossible d\'envoyer l\'e-mail.','err')}return}
+  const b=e.target.closest('[data-maret]');if(b){if(!confirmer(b,'Sûr ?'))return;try{await C.ma.doc(b.dataset.maret).delete();msg('s-msg','Accès moniteur retiré.','ok')}catch(err){msg('s-msg','Impossible de retirer cet accès.','err')}return}
+  if(e.target.closest('.act'))return;const row=e.target.closest('.pers');if(row)row.classList.toggle('ouvert')});
 // Réglages : initiales, sections qui s'ouvrent/se ferment (souvenues), boutons d'une personne au toucher.
 const avatar=(n,c)=>`<span class="av" style="background:${c}">${esc(String(n).replace(/@.*/,'').split(/[\s._-]+/).filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span>`;
 document.querySelectorAll('details.sec').forEach(d=>{const k='sec-'+d.dataset.secId;try{const v=localStorage.getItem(k);if(v!==null)d.open=v==='1'}catch(e){}
   d.addEventListener('toggle',()=>{try{localStorage.setItem(k,d.open?'1':'0')}catch(e){}})});
 ['s-list','d-list'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.closest('.act'))return;const row=e.target.closest('.pers');if(row)row.classList.toggle('ouvert')}));
 $('sf-ouvre').addEventListener('click',()=>{const f=$('sf');f.hidden=!f.hidden;$('sf-ouvre').textContent=f.hidden?'+ Nouvel accès':'× Fermer';if(!f.hidden)$('s-nom').focus()});
-const majCompteurs=()=>{const n=secretaires.length+direction.length;$('eq-nb').textContent=n+' accès';$('ag-nb').textContent=agences.length+' agence'+(agences.length>1?'s':'')};
+const majCompteurs=()=>{const n=secretaires.length+direction.length+(typeof accesMon!=='undefined'?accesMon.length:0);$('eq-nb').textContent=n+' accès';$('ag-nb').textContent=agences.length+' agence'+(agences.length>1?'s':'')};
 function renderSecr(){
   majCompteurs();
   if(document.activeElement?.dataset?.sec)return;
@@ -904,6 +973,8 @@ $('sf').addEventListener('submit',async e=>{
   try{await a2.createUserWithEmailAndPassword(mail,mdp)}
   catch(err){if(err.code==='auth/email-already-in-use')res='existe';else{msg('s-msg',err.code==='auth/weak-password'?'Mot de passe trop faible.':'Impossible de créer ce compte.','err');return}}
   finally{try{await a2.signOut()}catch(e2){}}
+  if(ag.startsWith('__mon:')){const [,aid,mid]=ag.split(':'),mo=(agences.find(a=>a.id===aid)?.moniteurs||[]).find(m=>m.id===mid);
+    try{await C.ma.doc(mail).set({agence:aid,monId:mid,nom:mo?.nom||nom});$('s-nom').value='';$('s-mail').value='';$('s-mdp').value='';msg('s-msg',`Accès moniteur créé pour ${mo?.nom||nom}. Il pourra noter ses heures.`,'ok')}catch(err){msg('s-msg','Impossible de créer l\'accès moniteur. As-tu bien collé les dernières règles dans Firebase ?','err')}return}
   if(ag==='__direction'){try{await C.dir.doc(mail).set({nom});$('s-nom').value='';$('s-mail').value='';$('s-mdp').value='';msg('s-msg',`Accès direction créé pour ${nom}${res==='existe'?' (son compte existait déjà, il garde son mot de passe)':''}.`,'ok')}catch(err){msg('s-msg','Impossible de donner l\'accès direction. As-tu bien collé les dernières règles dans Firebase ?','err')}return}
   try{await C.sec.doc(mail).set({nom,agence:ag});
     $('s-nom').value='';$('s-mail').value='';$('s-mdp').value='';
@@ -927,6 +998,7 @@ let monPrenom='';
 function majSalut(){const h=new Date().getHours(),m=h<5?'Bonsoir':h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir',e=h>=5&&h<18?'☀️':'🌙';
   $('salut').hidden=!role;$('salut').textContent=`${m}${monPrenom?' '+monPrenom:''} ${e}`}
 async function chercherPrenom(){
+  if(role==='moniteur'){monPrenom=maFicheMon?.nom||'';majSalut();return}
   if(role==='secretaire')monPrenom=maFiche?.nom||'';
   else{try{monPrenom=localStorage.getItem('recap-prenom')||''}catch(e){}
     if(!monPrenom)try{const d=await C.dir.doc(moi).get();if(d.exists)monPrenom=d.data().nom||''}catch(e){}
