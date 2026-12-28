@@ -334,6 +334,8 @@ input,select,textarea{border-radius:10px!important}
 .ctl-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.ctl-r small{display:block;color:var(--mute);font-size:12px}
 .chip.ko{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:color-mix(in srgb,var(--err) 14%,transparent);color:var(--err);white-space:nowrap}
 .ctl-s{font-size:12px;color:var(--mute);text-align:right}
+body.clavier nav{display:none!important}
+body.clavier .colle{bottom:10px!important}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -683,6 +685,13 @@ $('f').addEventListener('submit',async e=>{
   $('r-save').disabled=false;
 });
 
+
+// iPhone : la barre du bas restait coincée au milieu de l'écran quand le clavier s'ouvre.
+// On la cache pendant la saisie (clavier ouvert) et on la remet ensuite.
+(()=>{const majC=()=>{const champ=document.activeElement?.matches?.('input:not([type=checkbox]):not([type=date]),textarea,select');
+  const petit=window.visualViewport?visualViewport.height<innerHeight*0.8:false;document.body.classList.toggle('clavier',!!(champ||petit))};
+  addEventListener('focusin',majC);addEventListener('focusout',()=>setTimeout(majC,120));
+  if(window.visualViewport){visualViewport.addEventListener('resize',majC);visualViewport.addEventListener('scroll',majC)}})();
 // Tirer vers le bas en haut de l'écran pour actualiser (aussi dans l'appli installée sur l'écran d'accueil).
 (()=>{let y0=null,d=0;const t=$('tirer'),SEUIL=90;
   addEventListener('touchstart',e=>{const clavier=window.visualViewport&&visualViewport.height<innerHeight*0.8;y0=(scrollY<=0&&!clavier&&!e.target.closest('input,select,textarea,label,.mc,.paie,.calc')&&!document.activeElement?.matches?.('input,select,textarea'))?e.touches[0].clientY:null;d=0},{passive:true});
