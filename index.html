@@ -192,9 +192,9 @@ details[open] summary::before{content:"–"}
 .chip svg{width:15px;height:15px;color:var(--c)}
 .chip.ok{--c:var(--ok)}.chip.no{--c:var(--wait)}
 .seg{display:flex;gap:6px;margin-top:14px;padding:5px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
-#t-seg:has(button:nth-child(3)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:18px;padding:6px}
-#t-seg button{padding:6px 8px;border-radius:14px;line-height:1.15}
-#t-seg:has(button:nth-child(3)) button{font-size:15px;min-height:52px}
+/* Agences sur une seule ligne, côte à côte ; on fait glisser s'il y en a beaucoup */
+#t-seg{overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent);-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}#t-seg::-webkit-scrollbar{display:none}
+#t-seg button{flex:1 0 auto;white-space:nowrap;padding:0 16px;border-radius:99px;scroll-snap-align:center}
 .seg button{flex:1;min-height:48px;background:transparent;color:var(--mute);font-size:16px}
 .seg button[aria-selected=true]{background:var(--ag,var(--dark));color:#fff}
 .agt{display:block;font:400 22px/1.1 "DM Serif Display",serif;margin-bottom:6px}
@@ -1041,7 +1041,7 @@ const COUL_AG={tremblay:'#9c7464','paris-19':'#8c7580'},AUTRES=['#a8835a','#7d6a
 const coulAg=id=>COUL_AG[id]||AUTRES[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%AUTRES.length];
 const teinte=id=>{if(id)document.documentElement.style.setProperty('--ag',coulAg(id));else document.documentElement.style.removeProperty('--ag')};
 const majSeg=()=>{const v=$('t-agence').value;teinte(v);$('t-seg').innerHTML=agences.map(a=>`<button type="button" role="tab" data-ag="${esc(a.id)}" aria-selected="${a.id===v}">${esc(a.nom)}</button>`).join('')};
-$('t-seg').addEventListener('click',e=>{const b=e.target.closest('[data-ag]');if(!b)return;aDefiler=true;$('t-agence').value=b.dataset.ag;majSeg();renderTableau()});
+$('t-seg').addEventListener('click',e=>{const b=e.target.closest('[data-ag]');if(!b)return;try{b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}catch(err){}aDefiler=true;$('t-agence').value=b.dataset.ag;majSeg();renderTableau()});
 const filtres=()=>{const f=$('t-agence').value;return recapsMois.filter(r=>r.agence===f)};
 const somme=rs=>{const S={inscriptions:0,remb:0,dep:0,sortEsp:0,parType:{}};MODES.forEach(m=>S[m.k]=0);PERMIS.forEach(p=>S[p.k]=0);rs.forEach(r=>{S.inscriptions+=r.inscriptions||0;S.remb+=r.remb||0;S.dep+=r.dep||0;(r.sorties||[]).forEach(x=>{S.parType[x.type]=(S.parType[x.type]||0)+(+x.montant||0);if(x.mode==='especes')S.sortEsp+=+x.montant||0});PERMIS.forEach(p=>S[p.k]+=r[p.k]||0);MODES.forEach(m=>S[m.k]+=r[m.k]||0)});return S};
 let jour=today(),recapsPrec=[],precPour='';
