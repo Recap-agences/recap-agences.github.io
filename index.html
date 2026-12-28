@@ -192,6 +192,9 @@ details[open] summary::before{content:"–"}
 .chip svg{width:15px;height:15px;color:var(--c)}
 .chip.ok{--c:var(--ok)}.chip.no{--c:var(--wait)}
 .seg{display:flex;gap:6px;margin-top:14px;padding:5px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+#t-seg:has(button:nth-child(3)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:18px;padding:6px}
+#t-seg button{padding:6px 8px;border-radius:14px;line-height:1.15}
+#t-seg:has(button:nth-child(3)) button{font-size:15px;min-height:52px}
 .seg button{flex:1;min-height:48px;background:transparent;color:var(--mute);font-size:16px}
 .seg button[aria-selected=true]{background:var(--ag,var(--dark));color:#fff}
 .agt{display:block;font:400 22px/1.1 "DM Serif Display",serif;margin-bottom:6px}
@@ -238,7 +241,7 @@ th{color:var(--mute);font-size:13px;font-weight:500}
 .note{color:var(--mute);font-size:14px;margin:8px 0 0}
 #tirer{position:fixed;left:50%;top:0;transform:translate(-50%,-60px);opacity:0;visibility:hidden;z-index:20;padding:10px 18px;border-radius:99px;background:var(--dark);color:var(--darkink);font-size:14px;font-weight:500;box-shadow:0 6px 20px rgb(0 0 0/.15);transition:transform .2s;pointer-events:none}
 #tirer.vu{opacity:1;visibility:visible}#tirer span{display:inline-block;transition:transform .2s}#tirer.pret span{transform:rotate(180deg)}
-#salut{text-align:center;margin:-4px 0 10px;color:var(--mute);font-size:16px;font-weight:500}
+#salut{text-align:center;margin:12px 0 14px;color:var(--mute);font-size:16px;font-weight:500}
 .tl.ti span::before{display:none}.tl.ti .ic{display:inline-grid;width:26px;height:26px;margin-right:10px;vertical-align:-7px;border-radius:9px}.tl.ti .ic svg{width:14px;height:14px}
 .colle{position:sticky;bottom:10px;z-index:4;margin-top:14px;padding:8px;border-radius:26px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(8px);box-shadow:0 10px 30px -12px rgb(60 40 30/.35)}
 .colle .big{width:100%;margin:0}.colle span{display:block;text-align:center;font-size:13px;color:var(--mute);margin-top:6px}.colle span:empty{display:none}
@@ -682,7 +685,7 @@ $('f').addEventListener('submit',async e=>{
 
 // Tirer vers le bas en haut de l'écran pour actualiser (aussi dans l'appli installée sur l'écran d'accueil).
 (()=>{let y0=null,d=0;const t=$('tirer'),SEUIL=90;
-  addEventListener('touchstart',e=>{y0=(scrollY<=0&&!e.target.closest('input,select,textarea'))?e.touches[0].clientY:null;d=0},{passive:true});
+  addEventListener('touchstart',e=>{const clavier=window.visualViewport&&visualViewport.height<innerHeight*0.8;y0=(scrollY<=0&&!clavier&&!e.target.closest('input,select,textarea,label,.mc,.paie,.calc')&&!document.activeElement?.matches?.('input,select,textarea'))?e.touches[0].clientY:null;d=0},{passive:true});
   addEventListener('touchmove',e=>{if(y0===null)return;d=e.touches[0].clientY-y0;if(d<=0){t.style.transform='';t.classList.remove('vu');return}t.classList.add('vu');
     const v=Math.min(d,140);t.style.transition='none';t.style.transform=`translate(-50%,${v*0.6-40}px)`;
     t.classList.toggle('pret',d>SEUIL);t.lastChild.textContent=d>SEUIL?' Relâche pour actualiser':' Tire pour actualiser'},{passive:true});
@@ -736,7 +739,7 @@ function renderCtl(){const ag=$('t-agence').value,acc=accesMon.filter(x=>x.agenc
     +ecarts.sort((x,y)=>y.d.localeCompare(x.d)).map(x=>`<div class="ctl-r"><span><b>${esc(x.a.nom)}</b> · ${esc(jl(x.d))}<small>Secrétaire ${x.sec?fmtH(x.sec):'rien noté'} · ${esc(x.a.nom)} ${x.lui?fmtH(x.lui):'rien noté'}</small></span><span class="chip ko">${diff(x)}</span></div>`).join('')
     +`<div class="ctl-b"><div class="totx-h" style="margin-top:12px">Sur le mois</div>${bilan.map(x=>`<div class="ctl-r"><span><b>${esc(x.a.nom)}</b></span><span class="ctl-s">secrétaire ${fmtH(x.ts)} · lui ${fmtH(x.tm)}${Math.abs(x.ts-x.tm)<0.01?' ✓':''}</span></div>`).join('')}</div>`}
 const monOuverts=new Set();
-$('m-list').addEventListener('click',e=>{if(e.target.closest('.mc-det'))return;const c=e.target.closest('.mc');if(!c)return;const id=c.dataset.monId;monOuverts.has(id)?monOuverts.delete(id):monOuverts.add(id);c.classList.toggle('ouvert')});
+$('m-list').addEventListener('click',e=>{if(!e.target.isConnected||e.target.closest('.mc-det,input,select,textarea,button,label'))return;if(document.activeElement?.closest?.('#m-list .mc-det'))return;const c=e.target.closest('.mc');if(!c)return;const id=c.dataset.monId;monOuverts.has(id)?monOuverts.delete(id):monOuverts.add(id);c.classList.toggle('ouvert')});
 function renderMoniteurs(){
   if(!$('m-list'))return;
   try{renderCtl()}catch(e){}
