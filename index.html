@@ -664,6 +664,21 @@ const majIns=()=>{$('r-inscr-tot').textContent=PERMIS.reduce((s,p)=>s+insVal(p.k
 $('r-insc').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const i=$('r-'+b.dataset.p);i.value=Math.max(0,(parseInt(i.value)||0)+ +b.dataset.d);majIns()});
 $('r-insc').addEventListener('input',majIns);
 function viderForm(){PERMIS.forEach(p=>$('r-'+p.k).value=0);majIns();MODES.forEach(m=>$(m.id).value='');$('r-sorties').innerHTML='';$('r-note').value='';renderHeuresForm({});majTotal();$('r-save').textContent='Envoyer mon récap'}
+// Brouillon : tout ce que la secrétaire tape est gardé sur son téléphone (appel, autre appli, écran verrouillé…).
+// Quand elle revient, elle retrouve tout et peut envoyer directement. Effacé une fois le récap envoyé.
+const cleBrouillon=()=>role==='secretaire'&&maFiche?'brouillon-'+maFiche.agence+'_'+today():null;
+function lireBrouillon(){const r={...Object.fromEntries(PERMIS.map(p=>[p.k,insVal(p.k)])),note:$('r-note').value,par:$('r-par').value,sorties:lireSorties(),heures:lireHeures(),quand:Date.now()};MODES.forEach(m=>r[m.k]=$(m.id).value===''?'':num($(m.id).value));return r}
+let brouillonT=null,modifie=false;
+function garderBrouillon(){const k=cleBrouillon();if(!k||!modifie||$('v-saisie').hidden)return;try{localStorage.setItem(k,JSON.stringify(lireBrouillon()))}catch(e){}}
+const garderBientot=()=>{modifie=true;clearTimeout(brouillonT);brouillonT=setTimeout(garderBrouillon,400)};
+$('f').addEventListener('input',e=>{if(e.isTrusted)garderBientot()});$('f').addEventListener('change',e=>{if(e.isTrusted)garderBientot()});$('f').addEventListener('click',e=>{const bt=e.target.closest('button');if(bt&&bt.type!=='submit')setTimeout(garderBientot,50)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')garderBrouillon()});addEventListener('pagehide',garderBrouillon);
+function effacerBrouillon(){modifie=false;clearTimeout(brouillonT);const k=cleBrouillon();if(k)try{localStorage.removeItem(k)}catch(e){}}
+function reprendreBrouillon(envoye){const k=cleBrouillon();if(!k)return false;let b=null;try{b=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+  if(!b)return false;const vide=!MODES.some(m=>b[m.k]!==''&&b[m.k]!=null)&&!PERMIS.some(p=>b[p.k])&&!(b.sorties||[]).length&&!Object.keys(b.heures||{}).length&&!b.note;if(vide)return false;
+  remplir(b);if(b.par)$('r-par').value=b.par;
+  $('r-save').textContent=envoye?'Mettre à jour le récap':'Envoyer mon récap';
+  msg('r-msg',envoye?'Tes dernières corrections ont été gardées : vérifie et renvoie.':'Ton récap en cours a été gardé : vérifie et envoie.','ok');return true}
 let prerempli=false;
 function remplir(r){
   if(!r){if(prerempli)viderForm();prerempli=false;$('r-save').textContent='Envoyer mon récap';msg('r-msg','');return}
@@ -692,7 +707,7 @@ $('f').addEventListener('submit',async e=>{
   const montant=eur(tot(r)-r.remb-r.dep)+(r.remb||r.dep?' net':'');
   const envoi=C.jours.doc(ag+'_'+d).set(r);envoi.then(()=>C.envois.doc(ag+'_'+d).set(role==='patronne'?{agence:ag,date:d,modifDir:firebase.firestore.FieldValue.serverTimestamp()}:{agence:ag,date:d})).catch(()=>{});
   if(role==='secretaire')try{const{maj,...copie}=r;localStorage.setItem('recap-'+ag+'_'+d,JSON.stringify(copie))}catch(err){}
-  const fini=()=>{if(role==='secretaire'){bravo();$('r-ok').hidden=false;$('r-ok').textContent='✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.'}msg('r-msg',role==='patronne'?'Enregistré ('+montant+'). Les totaux sont mis à jour.':'Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
+  const fini=()=>{if(role==='secretaire'){effacerBrouillon();bravo();$('r-ok').hidden=false;$('r-ok').textContent='✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.'}msg('r-msg',role==='patronne'?'Enregistré ('+montant+'). Les totaux sont mis à jour.':'Merci, ton récap est envoyé ! ('+montant+')','ok');$('r-save').textContent='Mettre à jour le récap'};
   const refuse=()=>msg('r-msg','Envoi refusé. Le récap ne peut être envoyé que le jour même ; sinon, demande à ta responsable de vérifier ton accès.','err');
   // Sans réseau (ou réseau très lent), l'envoi reste en attente sur le téléphone et part tout seul plus tard.
   const attente=new Promise(ok=>setTimeout(()=>ok('attente'),navigator.onLine?8000:300));
@@ -894,7 +909,8 @@ async function dejaEnvoye(){const ag=maFiche.agence,d=today();let copie=null;try
   // Le récap du jour de son agence, relu depuis le serveur (n'importe quel téléphone) ; sinon la copie du téléphone.
   if(arrive)try{const x=await C.jours.doc(ag+'_'+d).get();if(x.exists)copie=x.data()}catch(e){}
   if(copie)remplir(copie);
-  if(arrive){$('r-ok').hidden=false;$('r-ok').textContent=copie?'✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.':'✓ Ton récap d\'aujourd\'hui est bien envoyé. (Si tu le renvoies, il remplacera le premier : remplis bien tout.)';msg('r-msg','')}
+  const repris=reprendreBrouillon(arrive);
+  if(arrive){$('r-ok').hidden=false;$('r-ok').textContent=copie?'✓ Ton récap d\'aujourd\'hui est bien envoyé. Tu peux encore le corriger jusqu\'à minuit.':'✓ Ton récap d\'aujourd\'hui est bien envoyé. (Si tu le renvoies, il remplacera le premier : remplis bien tout.)';if(!repris)msg('r-msg','')}
 }
 
 
@@ -943,8 +959,10 @@ async function demarrerSecretaire(){
 // Ajout unique (demandé par la direction) : deux agences en plus. Une fois fait, une marque l'empêche de se refaire,
 // même si une agence est retirée ensuite.
 async function ajoutUniqueAgences(){const marque=C.jours.doc('reglage_ajout_agences_2026_12');
+  // Le vrai nom est « Permilib 19 » : on corrige l'agence si elle a été créée avec l'ancien nom (même agence, mêmes chiffres).
+  try{const pl=C.ag.doc('permis-libre-19'),x=await pl.get();if(x.exists&&x.data().nom==='Permis Libre 19')await pl.update({nom:'Permilib 19'})}catch(e){}
   try{if((await marque.get()).exists)return;
-    const noms=['La Tremblaysienne','Permis Libre 19'];
+    const noms=['La Tremblaysienne','Permilib 19'];
     for(let i=0;i<noms.length;i++){const id=slug(noms[i]),d=C.ag.doc(id);if(!(await d.get()).exists)await d.set({nom:noms[i],ordre:Date.now()+i})}
     await marque.set({fait:true,quand:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}}
 function demarrerPatronne(){
