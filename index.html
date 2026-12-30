@@ -25,7 +25,7 @@ h1{font-size:clamp(32px,7vw,44px);letter-spacing:-.01em}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;margin:0;padding:5px 6px calc(4px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 body:has(#nav:not([hidden])) main{padding-bottom:120px}
 body:has(#nav:not([hidden])) .colle{bottom:78px}
-nav a{color:var(--mute);text-decoration:none;padding:2px 10px;font-weight:600;font-size:10px;min-height:38px;min-width:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
+nav a{color:var(--mute);text-decoration:none;padding:2px 6px;font-weight:600;font-size:10px;min-height:38px;min-width:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
 nav a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;padding:3px 10px;border-radius:99px;box-sizing:content-box}
 nav a[hidden]{display:none}
 nav a[aria-current]{color:var(--ag,var(--ink))}nav a[aria-current] svg{background:color-mix(in srgb,var(--ag,var(--ink)) 14%,transparent)}
@@ -336,7 +336,7 @@ input,select,textarea{border-radius:10px!important}
 .ctl-s{font-size:12px;color:var(--mute);text-align:right}
 body.clavier nav{display:none!important}
 body.clavier .colle{bottom:10px!important}
-.ta-t{font-size:22px;margin:22px 4px 2px}.ta-s{color:var(--mute);font-size:13px;margin:0 4px 10px}
+.ta-t{font-size:22px;margin:16px 4px 2px}.ta-env{background:var(--card,#fffcf8);border-radius:12px;padding:10px 14px;margin:0 0 12px;color:var(--mute);font-size:13px}.ta-env b{font:800 20px Manrope,"DM Sans",sans-serif;color:var(--ink,#3a2e28);margin-right:4px}.ta-chev{color:var(--mute);margin-left:6px}.ta-s{color:var(--mute);font-size:13px;margin:0 4px 10px}
 .card.ta{padding:4px 14px;margin-bottom:14px}.ta-ag{padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.ta-ag:first-child{border-top:0}
 .ta-top{display:flex;align-items:center;gap:8px}.ta-dot{width:10px;height:10px;border-radius:50%;flex:none}.ta-nm{font-weight:600;flex:1}
 .ta-tt{font:700 18px Manrope,"DM Sans",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ta-no{font-size:12px;color:var(--wait);font-weight:600}
@@ -375,7 +375,7 @@ section.glisse{animation:glisse .32s ease-out}
 <h1>Récap des agences</h1>
 <p id="salut" hidden></p>
 <div class="qui" id="qui" hidden><span id="qui-txt"></span><button type="button" class="soft" id="deco">Déconnexion</button></div>
-<nav id="nav" hidden><a href="#saisie" id="n-saisie"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Récap du soir</span></a><a href="#tableau" id="n-tableau"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Mes chiffres</span></a><a href="#moniteurs" id="n-moniteurs"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg><span>Moniteurs</span></a><a href="#reglages" id="n-reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Réglages</span></a></nav>
+<nav id="nav" hidden><a href="#saisie" id="n-saisie"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Récap du soir</span></a><a href="#tableau" id="n-tableau"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Mes chiffres</span></a><a href="#moniteurs" id="n-moniteurs"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg><span>Moniteurs</span></a><a href="#agences" id="n-agences"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Agences</span></a><a href="#reglages" id="n-reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Réglages</span></a></nav>
 </header>
 
 <div id="tirer" aria-hidden="true"><span>↓</span> Tire pour actualiser</div>
@@ -444,7 +444,6 @@ section.glisse{animation:glisse .32s ease-out}
 <section id="v-tableau" hidden>
 <div class="col-g">
 <div id="t-resume"></div>
-<div id="t-allag"></div>
 <div class="card"><h2>La journée</h2>
 
 <div id="j-corps"></div></div>
@@ -494,6 +493,9 @@ section.glisse{animation:glisse .32s ease-out}
 </section>
 
 <!-- RÉGLAGES (patronne) -->
+<section id="v-agences" hidden>
+<div id="t-allag"></div>
+</section>
 <section id="v-reglages" hidden>
 <h2 class="reg-t">Réglages</h2>
 <details class="sec card" data-sec-id="equipe" open><summary><span class="si"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg></span><b>Équipe</b><small id="eq-nb"></small></summary>
@@ -588,14 +590,14 @@ let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],reca
 let mois=today().slice(0,7);
 
 // ---------- écrans ----------
-const ECRANS=['login','refus','saisie','tableau','moniteurs','reglages','monit'];
-function montrer(v){{const el=$('v-'+v);if(el&&el.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.remove('glisse');void el.offsetWidth;el.classList.add('glisse')}}if(v==='tableau'&&role==='patronne')setTimeout(renderJour,900);$('chargement').hidden=true;if(['tableau','moniteurs'].includes(v)){aDefiler=true;requestAnimationFrame(()=>requestAnimationFrame(defiler))}ECRANS.forEach(x=>$('v-'+x).hidden=x!==v);$('t-haut').hidden=!['tableau','moniteurs'].includes(v);$('t-day').hidden=v!=='tableau';$('t-mois-box').hidden=v!=='moniteurs';['saisie','tableau','moniteurs','reglages'].forEach(x=>{const a=$('n-'+x);x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+const ECRANS=['login','refus','saisie','tableau','moniteurs','agences','reglages','monit'];
+function montrer(v){{const el=$('v-'+v);if(el&&el.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.remove('glisse');void el.offsetWidth;el.classList.add('glisse')}}if(v==='tableau'&&role==='patronne')setTimeout(renderJour,900);$('chargement').hidden=true;if(['tableau','moniteurs'].includes(v)){aDefiler=true;requestAnimationFrame(()=>requestAnimationFrame(defiler))}ECRANS.forEach(x=>$('v-'+x).hidden=x!==v);$('t-haut').hidden=!['tableau','moniteurs','agences'].includes(v);$('t-day').hidden=!['tableau','agences'].includes(v);$('t-seg').hidden=v==='agences';if(v==='agences'&&role==='patronne')renderJour2();$('t-mois-box').hidden=v!=='moniteurs';['saisie','tableau','moniteurs','agences','reglages'].forEach(x=>{const a=$('n-'+x);x===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
 function route(){
   if(!role)return;
   let v=location.hash.slice(1);
   if(role==='moniteur')v='monit';
   else if(role!=='patronne')v='saisie';
-  else if(!['tableau','moniteurs','reglages','saisie'].includes(v))v='tableau';
+  else if(!['tableau','moniteurs','agences','reglages','saisie'].includes(v))v='tableau';
   montrer(v);
 }
 addEventListener('hashchange',route);
@@ -1084,11 +1086,11 @@ $('t-resume').addEventListener('click',e=>{const c=e.target.closest('.res-heures
 
 // Toutes les agences pour le jour choisi : chacune séparément (jamais additionnées), pour comparer.
 function toutesAgences(rs){if(agences.length<2)return'';const auj=jour===today(),[y,m,d]=jour.split('-');
-  const L=agences.map(a=>{const r=rs.find(x=>x.agence===a.id);return{a,r,t:r?tot(r):0,c:r?(r.cpf||0):0}}),mx=Math.max(1,...L.map(x=>x.t+x.c));
+  const L=agences.map(a=>{const r=rs.find(x=>x.agence===a.id);return{a,r,t:r?tot(r):0,c:r?(r.cpf||0):0}}).sort((p,q)=>(!!q.r-!!p.r)||(q.t-p.t)),mx=Math.max(1,...L.map(x=>x.t+x.c)),nb=L.filter(x=>x.r).length;
   const pts=r=>[r.especes?`💵 ${court(r.especes)}`:'',r.cheques?`🏛 ${court(r.cheques)}`:'',r.cb?`💳 ${court(r.cb)}`:'',r.virements?`🔁 ${court(r.virements)}`:'',r.inscriptions?`🚗 ${r.inscriptions} inscr.`:''].filter(Boolean);
-  return`<h2 class="ta-t">${auj?'Toutes les agences aujourd\'hui':'Toutes les agences ce jour-là'}</h2><p class="ta-s">${esc(new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))} · chaque agence séparément · le CPF à part, en rayé</p>
-  <div class="card ta">${L.map(x=>`<div class="ta-ag" data-ta="${esc(x.a.id)}" role="button" tabindex="0"><div class="ta-top"><span class="ta-dot" style="background:${coulAg(x.a.id)}"></span><span class="ta-nm">${esc(x.a.nom)}</span>${x.r?`<span class="ta-tt">${eur(x.t)}</span>`:`<span class="ta-no">${auj?'pas encore de récap':'pas de récap'}</span>`}</div>${x.r?`<div class="ta-cpf"><span>CPF <b>${eur(x.c)}</b></span><span>Avec le CPF <b>${eur(x.t+x.c)}</b></span></div><div class="ta-bar"><i style="width:${(x.t/mx*100).toFixed(1)}%;background:${coulAg(x.a.id)}"></i>${x.c?`<i class="ta-rc" style="width:${(x.c/mx*100).toFixed(1)}%"></i>`:''}</div>${pts(x.r).length?`<div class="ta-ch">${pts(x.r).map(p=>`<span>${p}</span>`).join('')}</div>`:''}`:''}</div>`).join('')}</div>`}
-$('t-allag').addEventListener('click',e=>{const b=e.target.closest('[data-ta]');if(!b)return;$('t-agence').value=b.dataset.ta;majSeg();aDefiler=true;renderTableau();scrollTo({top:0,behavior:'smooth'})});
+  return`<h2 class="ta-t">${auj?'Toutes les agences aujourd\'hui':'Toutes les agences ce jour-là'}</h2><p class="ta-s">Chaque agence séparément · le CPF à part, en rayé</p>
+  <div class="ta-env"><b>${nb} / ${L.length}</b> récaps reçus</div><div class="card ta">${L.map(x=>`<div class="ta-ag" data-ta="${esc(x.a.id)}" role="button" tabindex="0"><div class="ta-top"><span class="ta-dot" style="background:${coulAg(x.a.id)}"></span><span class="ta-nm">${esc(x.a.nom)}</span>${x.r?`<span class="ta-tt">${eur(x.t)}</span><span class="ta-chev">›</span>`:`<span class="ta-no">${auj?'pas encore de récap':'pas de récap'}</span>`}</div>${x.r?`<div class="ta-cpf"><span>CPF <b>${eur(x.c)}</b></span><span>Avec le CPF <b>${eur(x.t+x.c)}</b></span></div><div class="ta-bar"><i style="width:${(x.t/mx*100).toFixed(1)}%;background:${coulAg(x.a.id)}"></i>${x.c?`<i class="ta-rc" style="width:${(x.c/mx*100).toFixed(1)}%"></i>`:''}</div>${pts(x.r).length?`<div class="ta-ch">${pts(x.r).map(p=>`<span>${p}</span>`).join('')}</div>`:''}`:''}</div>`).join('')}</div>`}
+$('t-allag').addEventListener('click',e=>{const b=e.target.closest('[data-ta]');if(!b)return;$('t-agence').value=b.dataset.ta;majSeg();aDefiler=true;renderTableau();location.hash='tableau';scrollTo({top:0})});
 function renderJour2(){
   if($('j-cal'))$('j-cal').value=jour;
   const [y,m,d]=jour.split('-');
