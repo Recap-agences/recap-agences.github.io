@@ -940,8 +940,15 @@ async function demarrerSecretaire(){
 }
 
 // ---------- patronne ----------
+// Ajout unique (demandé par la direction) : deux agences en plus. Une fois fait, une marque l'empêche de se refaire,
+// même si une agence est retirée ensuite.
+async function ajoutUniqueAgences(){const marque=C.jours.doc('reglage_ajout_agences_2026_12');
+  try{if((await marque.get()).exists)return;
+    const noms=['La Tremblaysienne','Permis Libre 19'];
+    for(let i=0;i<noms.length;i++){const id=slug(noms[i]),d=C.ag.doc(id);if(!(await d.get()).exists)await d.set({nom:noms[i],ordre:Date.now()+i})}
+    await marque.set({fait:true,quand:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}}
 function demarrerPatronne(){
-  chercherPrenom();
+  chercherPrenom();ajoutUniqueAgences();
   $('nav').hidden=false;$('n-saisie').hidden=true;$('r-dir').hidden=false;
   let premiere=true;
   unsubs.push(C.ag.onSnapshot(s=>{
