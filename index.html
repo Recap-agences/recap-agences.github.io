@@ -352,6 +352,9 @@ body.clavier .colle{bottom:10px!important}
 #mi-dot{width:9px;height:9px;border-radius:50%;background:var(--ag,var(--ink));flex:none}
 #mi-l{overflow:hidden;text-overflow:ellipsis}#mi-l em{font-style:normal;color:var(--mute);font-weight:500}
 @media (prefers-reduced-motion: reduce){#t-mini{transition:none}}
+.cnx{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.cnx:first-child{border-top:0}
+.cnx .av{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--bg);font-weight:700;font-size:13px;color:var(--ag,var(--ink))}
+.cnx b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}.cnx span{display:block;font-size:12px;color:var(--mute)}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -528,6 +531,10 @@ section.glisse{animation:glisse .32s ease-out}
 <form id="af" class="add" style="margin-top:12px" novalidate><input id="a-nom" type="text" placeholder="Nom de l'agence" aria-label="Nom de la nouvelle agence"><button type="submit">Ajouter</button></form>
 <p id="a-msg" class="msg" role="status"></p>
 </details>
+<details class="sec card" data-sec-id="cnx" id="cnx-sec" hidden><summary><span class="si"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><b>Connexions</b><small id="cnx-nb"></small></summary>
+<p class="note" style="margin:4px 0 12px">Visible seulement par toi. Chaque ouverture de l'appli par un accès direction (sauf toi), avec la ville approximative (pas toujours précise en 4G).</p>
+<div id="cnx-list"></div>
+</details>
 <details class="sec card" data-sec-id="compte"><summary><span class="si"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></span><b>Mon compte</b><small>Prénom</small></summary>
 <label for="p-nom">Ton prénom (pour le mot d'accueil)</label>
 <form id="pf" class="add" novalidate><input id="p-nom" type="text" maxlength="30" placeholder="Ton prénom" aria-label="Ton prénom"><button type="submit">Enregistrer</button></form>
@@ -594,7 +601,7 @@ if(cfg.emulator){auth.useEmulator('http://'+cfg.emulator.auth,{disableWarnings:t
 // Hors connexion : Firebase garde une copie locale et met les envois en attente.
 fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 if('serviceWorker' in navigator&&!cfg.emulator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const C={ma:fs.collection('recap_moniteurs_acces'),hm:fs.collection('recap_heures_mon'),dir:fs.collection('recap_direction'),ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
+const C={cnx:fs.collection('recap_connexions'),ma:fs.collection('recap_moniteurs_acces'),hm:fs.collection('recap_heures_mon'),dir:fs.collection('recap_direction'),ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
 
 let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],recapsJour=[],unsubs=[],unsubMois=null;
 let mois=today().slice(0,7);
@@ -630,7 +637,7 @@ $('deco').addEventListener('click',()=>auth.signOut());
 
 auth.onAuthStateChanged(async u=>{
   unsubs.forEach(f=>f());unsubs=[];if(unsubMois){unsubMois();unsubMois=null}
-  role=null;moi=null;maFiche=null;monPrenom='';$('salut').hidden=true;
+  role=null;moi=null;maFiche=null;monPrenom='';$('salut').hidden=true;$('cnx-sec').hidden=true;
   $('nav').hidden=true;$('qui').hidden=true;
   if(!u){montrer('login');return}
   moi=(u.email||'').toLowerCase();
@@ -956,6 +963,25 @@ async function demarrerSecretaire(){
 }
 
 // ---------- patronne ----------
+
+// ---------- connexions direction (lisibles seulement par la patronne, d'après les règles Firebase) ----------
+function appareil(){const u=navigator.userAgent||'';const a=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Ordinateur Windows':/Macintosh/.test(u)?'Mac':'Autre appareil';
+  const n=/Edg\//.test(u)?'Edge':/CriOS|Chrome\//.test(u)?'Chrome':/FxiOS|Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'navigateur';
+  const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;return(a+' · '+(app?'appli sur l\'écran d\'accueil':n)).slice(0,60)}
+async function villeApprox(){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);const x=await(await fetch('https://get.geojs.io/v1/ip/geo.json',{signal:c.signal,cache:'no-store'})).json();clearTimeout(t);
+  return[x.city,x.country].filter(Boolean).join(', ').slice(0,80)||'ville inconnue'}catch(e){return'ville inconnue'}}
+let estPatronneSeule=false;
+async function noterConnexion(){
+  // La patronne peut lire la liste : on ne note pas ses propres connexions, et on lui montre la carte.
+  try{await C.cnx.limit(1).get();estPatronneSeule=true;$('cnx-sec').hidden=false;ecouterConnexions();return}catch(e){}
+  const k='cnx-'+moi;try{if(Date.now()-(+localStorage.getItem(k)||0)<20*60*1000)return}catch(e){}
+  const ville=await villeApprox();
+  try{await C.cnx.add({email:moi,appareil:appareil(),ville,quand:firebase.firestore.FieldValue.serverTimestamp()});localStorage.setItem(k,String(Date.now()))}catch(e){}}
+function ecouterConnexions(){unsubs.push(C.cnx.orderBy('quand','desc').limit(60).onSnapshot(s=>{
+  const L=s.docs.map(d=>d.data());$('cnx-nb').textContent=L.length?L.length+(L.length>=60?'+':''):'0';
+  $('cnx-list').innerHTML=L.length?L.map(c=>{const q=c.quand&&c.quand.toDate?c.quand.toDate():new Date();
+    const qt=q.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' à '+q.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
+    return`<div class="cnx"><span class="av">${esc((c.email||'?')[0].toUpperCase())}</span><div style="min-width:0"><b>${esc(c.email||'')}</b><span>${esc(qt)} · ${esc(c.ville||'ville inconnue')}</span><span>${esc(c.appareil||'')}</span></div></div>`}).join(''):'<p class="note">Aucune connexion notée pour l\'instant.</p>'},()=>{}))}
 // Ajout unique (demandé par la direction) : deux agences en plus. Une fois fait, une marque l'empêche de se refaire,
 // même si une agence est retirée ensuite.
 async function ajoutUniqueAgences(){const marque=C.jours.doc('reglage_ajout_agences_2026_12');
@@ -966,7 +992,7 @@ async function ajoutUniqueAgences(){const marque=C.jours.doc('reglage_ajout_agen
     for(let i=0;i<noms.length;i++){const id=slug(noms[i]),d=C.ag.doc(id);if(!(await d.get()).exists)await d.set({nom:noms[i],ordre:Date.now()+i})}
     await marque.set({fait:true,quand:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}}
 function demarrerPatronne(){
-  chercherPrenom();ajoutUniqueAgences();
+  chercherPrenom();ajoutUniqueAgences();noterConnexion();
   $('nav').hidden=false;$('n-saisie').hidden=true;$('r-dir').hidden=false;
   let premiere=true;
   unsubs.push(C.ag.onSnapshot(s=>{

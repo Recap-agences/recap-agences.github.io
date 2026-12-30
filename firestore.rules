@@ -72,6 +72,16 @@ service cloud.firestore {
         && request.resource.data.heures is number && request.resource.data.heures >= 0 && request.resource.data.heures <= 24
         && request.resource.data.maj == request.time;
     }
+    // Connexions de la direction : chacun note la sienne ; seule la patronne peut les lire.
+    match /recap_connexions/{id} {
+      allow create: if proprietaire()
+        && request.resource.data.keys().hasOnly(['email', 'appareil', 'ville', 'quand'])
+        && request.resource.data.email == email()
+        && request.resource.data.appareil is string && request.resource.data.appareil.size() <= 60
+        && request.resource.data.ville is string && request.resource.data.ville.size() <= 80
+        && request.resource.data.quand == request.time;
+      allow read, delete: if connecte() && email() in ['votre-email@exemple.fr'];
+    }
     match /recap_paie/{id} {
       allow read, write: if proprietaire();
     }
