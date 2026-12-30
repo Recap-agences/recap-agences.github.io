@@ -336,6 +336,12 @@ input,select,textarea{border-radius:10px!important}
 .ctl-s{font-size:12px;color:var(--mute);text-align:right}
 body.clavier nav{display:none!important}
 body.clavier .colle{bottom:10px!important}
+.ta-t{font-size:22px;margin:22px 4px 2px}.ta-s{color:var(--mute);font-size:13px;margin:0 4px 10px}
+.card.ta{padding:4px 14px;margin-bottom:14px}.ta-ag{padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.ta-ag:first-child{border-top:0}
+.ta-top{display:flex;align-items:center;gap:8px}.ta-dot{width:10px;height:10px;border-radius:50%;flex:none}.ta-nm{font-weight:600;flex:1}
+.ta-tt{font:700 18px Manrope,"DM Sans",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ta-no{font-size:12px;color:var(--wait);font-weight:600}
+.ta-bar{height:6px;border-radius:99px;background:var(--line);margin:8px 0}.ta-bar i{display:block;height:100%;border-radius:99px}
+.ta-ch{display:flex;gap:6px;flex-wrap:wrap}.ta-ch span{font-size:11px;border-radius:99px;padding:3px 8px;background:var(--bg)}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -437,6 +443,7 @@ section.glisse{animation:glisse .32s ease-out}
 <section id="v-tableau" hidden>
 <div class="col-g">
 <div id="t-resume"></div>
+<div id="t-allag"></div>
 <div class="card"><h2>La journée</h2>
 
 <div id="j-corps"></div></div>
@@ -1073,6 +1080,14 @@ function resumeJour(ag,r){const auj=jour===today(),[y,m,d]=jour.split('-'),titre
     const c=$('j-corps');c.classList.remove('glg','gld');void c.offsetWidth;c.classList.add(dx<0?'glg':'gld')},{passive:true});
 })();
 $('t-resume').addEventListener('click',e=>{const c=e.target.closest('.res-heures');if(c)c.classList.toggle('ouvert')});
+
+// Toutes les agences pour le jour choisi : chacune séparément (jamais additionnées), pour comparer.
+function toutesAgences(rs){if(agences.length<2)return'';const auj=jour===today(),[y,m,d]=jour.split('-');
+  const L=agences.map(a=>{const r=rs.find(x=>x.agence===a.id);return{a,r,t:r?tot(r):0}}),mx=Math.max(1,...L.map(x=>x.t));
+  const pts=r=>[r.especes?`💵 ${court(r.especes)}`:'',r.cheques?`🏛 ${court(r.cheques)}`:'',r.cb?`💳 ${court(r.cb)}`:'',r.virements?`🔁 ${court(r.virements)}`:'',r.cpf?`CPF ${court(r.cpf)}`:'',r.inscriptions?`🚗 ${r.inscriptions} inscr.`:''].filter(Boolean);
+  return`<h2 class="ta-t">${auj?'Toutes les agences aujourd\'hui':'Toutes les agences ce jour-là'}</h2><p class="ta-s">${esc(new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))} · chaque agence séparément, sans le CPF</p>
+  <div class="card ta">${L.map(x=>`<div class="ta-ag" data-ta="${esc(x.a.id)}" role="button" tabindex="0"><div class="ta-top"><span class="ta-dot" style="background:${coulAg(x.a.id)}"></span><span class="ta-nm">${esc(x.a.nom)}</span>${x.r?`<span class="ta-tt">${eur(x.t)}</span>`:`<span class="ta-no">${auj?'pas encore de récap':'pas de récap'}</span>`}</div>${x.r?`<div class="ta-bar"><i style="width:${(x.t/mx*100).toFixed(1)}%;background:${coulAg(x.a.id)}"></i></div>${pts(x.r).length?`<div class="ta-ch">${pts(x.r).map(p=>`<span>${p}</span>`).join('')}</div>`:''}`:''}</div>`).join('')}</div>`}
+$('t-allag').addEventListener('click',e=>{const b=e.target.closest('[data-ta]');if(!b)return;$('t-agence').value=b.dataset.ta;majSeg();aDefiler=true;renderTableau();scrollTo({top:0,behavior:'smooth'})});
 function renderJour2(){
   if($('j-cal'))$('j-cal').value=jour;
   const [y,m,d]=jour.split('-');
@@ -1085,6 +1100,7 @@ function renderJour2(){
     ${listeTotaux({...r,sortEsp:totSorties(r.sorties).esp},'Total de tout','Net de la journée')}${listeSorties(r.sorties)}${r.note?`<p class="note">« ${esc(r.note)} »</p>`:''}<button type="button" class="soft modif" data-edit="${esc(id)}">Modifier / ajouter des paiements</button></div>`}).join('');
   $('j-corps').innerHTML=h||'<p class="empty">Aucune agence.</p>';
   $('t-resume').innerHTML=resumeJour(f,rs.find(x=>x.agence===f));
+  $('t-allag').innerHTML=toutesAgences(rs);
 }
 const jourDecale=n=>{const [y,m,d]=jour.split('-').map(Number),x=new Date(y,m-1,d+n);jour=x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
   if(jour.slice(0,7)!==mois){mois=jour.slice(0,7);recapsMois=[];renderTableau();ecouterMois()}else renderJour2()};
@@ -1119,7 +1135,7 @@ function camIns(S){const n=PERMIS.reduce((a,p)=>a+(S[p.k]||0),0);
 // Chiffres qui défilent : les gros chiffres montent jusqu'à leur valeur quand on arrive sur la page,
 // ou quand on change d'agence ou de mois (pas à chaque mise à jour en direct).
 let aDefiler=true;
-const CIBLES='.bil-c b,.res-big b,.res-mini b,#t-hero b,#m-hero b,.tl.all b,.tl.avec b,.insbloc .top b,.insbloc .case b,.pie-tot b,.mon .top b';
+const CIBLES='.ta-tt,.bil-c b,.res-big b,.res-mini b,#t-hero b,#m-hero b,.tl.all b,.tl.avec b,.insbloc .top b,.insbloc .case b,.pie-tot b,.mon .top b';
 function defiler(){if(!aDefiler)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches){aDefiler=false;return}
   const els=[...document.querySelectorAll(CIBLES)].filter(e=>e.offsetParent&&e.children.length===0);
   const L=els.map(e=>{const t=e.textContent.trim();let m;
