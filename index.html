@@ -343,6 +343,14 @@ body.clavier .colle{bottom:10px!important}
 .ta-bar{height:8px;border-radius:99px;background:var(--line);margin:8px 0;display:flex;gap:2px;overflow:hidden}.ta-bar i{display:block;height:100%;border-radius:99px;flex:none}.ta-bar i.ta-rc{background:repeating-linear-gradient(135deg,#a98468 0 4px,#d3b8a3 4px 8px)}
 .ta-cpf{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}.ta-cpf b{color:var(--ink,#3a2e28);font-weight:700}
 .ta-ch{display:flex;gap:6px;flex-wrap:wrap}.ta-ch span{font-size:11px;border-radius:99px;padding:3px 8px;background:var(--bg)}
+#t-mini{position:fixed;top:0;left:0;right:0;z-index:25;display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);transform:translateY(-110%);transition:transform .25s ease;pointer-events:none}
+#t-mini.on{transform:none;pointer-events:auto}
+#t-mini button{background:none;border:0;color:var(--ink);font:inherit;min-height:34px;padding:0 8px;border-radius:99px}
+#mi-prev,#mi-next{width:34px;font-size:18px;border:1px solid var(--line)!important}
+#mi-txt{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden}
+#mi-dot{width:9px;height:9px;border-radius:50%;background:var(--ag,var(--ink));flex:none}
+#mi-l{overflow:hidden;text-overflow:ellipsis}#mi-l em{font-style:normal;color:var(--mute);font-weight:500}
+@media (prefers-reduced-motion: reduce){#t-mini{transition:none}}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -434,6 +442,7 @@ section.glisse{animation:glisse .32s ease-out}
 </section>
 
 <!-- TABLEAU (patronne) -->
+<div id="t-mini" aria-hidden="true"><button type="button" id="mi-prev" aria-label="Jour précédent">‹</button><button type="button" id="mi-txt"><i id="mi-dot"></i><span id="mi-l"></span></button><button type="button" id="mi-next" aria-label="Jour suivant">›</button></div>
 <div id="t-haut" hidden>
 <div class="card">
 <div class="seg" id="t-seg" role="tablist" aria-label="Agence"></div><select id="t-agence" hidden aria-hidden="true"></select>
@@ -702,6 +711,21 @@ $('f').addEventListener('submit',async e=>{
   const petit=window.visualViewport?visualViewport.height<innerHeight*0.8:false;document.body.classList.toggle('clavier',!!(champ||petit))};
   addEventListener('focusin',majC);addEventListener('focusout',()=>setTimeout(majC,120));
   if(window.visualViewport){visualViewport.addEventListener('resize',majC);visualViewport.addEventListener('scroll',majC)}})();
+
+// Petite barre en haut quand on descend : on garde l'agence et le jour sous les yeux.
+(()=>{const mini=$('t-mini'),haut=$('t-haut');let visible=true;
+  const ecran=()=>ECRANS.find(x=>!$('v-'+x).hidden);
+  const majMini=()=>{const v=ecran(),montre=!visible&&!haut.hidden&&['tableau','moniteurs','agences'].includes(v);
+    mini.classList.toggle('on',montre);mini.setAttribute('aria-hidden',montre?'false':'true');if(!montre)return;
+    const [jy,jm,jd]=jour.split('-'),jourTxt=new Date(+jy,+jm-1,+jd).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}),ag=nomAg($('t-agence').value),ms=$('t-mois-sel'),moisTxt=ms&&ms.selectedIndex>=0?ms.options[ms.selectedIndex].text:'';
+    const fleches=v!=='moniteurs';$('mi-prev').hidden=!fleches;$('mi-next').hidden=!fleches;$('mi-dot').hidden=v==='agences';
+    $('mi-l').innerHTML=v==='agences'?`Toutes les agences <em>· ${esc(jourTxt)}</em>`:v==='moniteurs'?`${esc(ag)} <em>· ${esc(moisTxt)}</em>`:`${esc(ag)} <em>· ${esc(jourTxt)}</em>`};
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;majMini()},{rootMargin:'-40px 0px 0px 0px'}).observe(haut);
+  new MutationObserver(majMini).observe($('j-l'),{childList:true,characterData:true,subtree:true});
+  addEventListener('hashchange',()=>setTimeout(majMini,50));$('t-seg').addEventListener('click',()=>setTimeout(majMini,50));
+  $('mi-txt').addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+  $('mi-prev').addEventListener('click',()=>$('j-prev').click());$('mi-next').addEventListener('click',()=>$('j-next').click());
+  window.majMini=majMini})();
 // Tirer vers le bas en haut de l'écran pour actualiser (aussi dans l'appli installée sur l'écran d'accueil).
 (()=>{let y0=null,d=0;const t=$('tirer'),SEUIL=90;
   addEventListener('touchstart',e=>{const clavier=window.visualViewport&&visualViewport.height<innerHeight*0.8;y0=(scrollY<=0&&!clavier&&!e.target.closest('input,select,textarea,label,.mc,.paie,.calc')&&!document.activeElement?.matches?.('input,select,textarea'))?e.touches[0].clientY:null;d=0},{passive:true});
