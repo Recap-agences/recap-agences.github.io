@@ -28,6 +28,7 @@ body:has(#nav:not([hidden])) .colle{bottom:78px}
 nav a{color:var(--mute);text-decoration:none;padding:2px 6px;font-weight:600;font-size:10px;min-height:38px;min-width:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}
 nav a svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;padding:3px 10px;border-radius:99px;box-sizing:content-box}
 nav a[hidden]{display:none}
+nav a{position:relative}#n-pas{position:absolute;top:0;left:calc(50% + 8px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--wait,#b07a5f);color:#fff;font:700 9px/16px Manrope,"DM Sans",sans-serif;box-sizing:border-box;box-shadow:0 0 0 2px var(--card)}#n-pas.fini{background:#b08d57}#n-pas[hidden]{display:none}
 nav a[aria-current]{color:var(--ag,var(--ink))}nav a[aria-current] svg{background:color-mix(in srgb,var(--ag,var(--ink)) 14%,transparent)}
 @media(max-width:420px){nav{width:100%}nav a{flex:1;justify-content:center;padding:10px 6px;font-size:15px}}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -383,7 +384,7 @@ section.glisse{animation:glisse .32s ease-out}
 <h1>Récap des agences</h1>
 <p id="salut" hidden></p>
 <div class="qui" id="qui" hidden><span id="qui-txt"></span><button type="button" class="soft" id="deco">Déconnexion</button></div>
-<nav id="nav" hidden><a href="#saisie" id="n-saisie"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Récap du soir</span></a><a href="#tableau" id="n-tableau"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Mes chiffres</span></a><a href="#moniteurs" id="n-moniteurs"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg><span>Moniteurs</span></a><a href="#agences" id="n-agences"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Agences</span></a><a href="#reglages" id="n-reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Réglages</span></a></nav>
+<nav id="nav" hidden><a href="#saisie" id="n-saisie"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Récap du soir</span></a><a href="#tableau" id="n-tableau"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Mes chiffres</span></a><a href="#moniteurs" id="n-moniteurs"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg><span>Moniteurs</span></a><a href="#agences" id="n-agences"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Agences</span><b id="n-pas" hidden></b></a><a href="#reglages" id="n-reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Réglages</span></a></nav>
 </header>
 
 <div id="tirer" aria-hidden="true"><span>↓</span> Tire pour actualiser</div>
@@ -1065,6 +1066,7 @@ function renderJour(){
   const recus=new Set(recapsJour.map(r=>r.agence));
   const chips=agences.map(a=>{const ok=recus.has(a.id);return`<span class="chip ${ok?'ok':'no'}">${ok?CHECK:CLOCK}${esc(a.nom)}</span>`}).join('')||'<span class="note">Aucune agence.</span>';
   $('r-today').innerHTML=chips;$('t-today').innerHTML=chips;
+  {const pas=$('n-pas'),n=agences.filter(a=>recus.has(a.id)).length;if(pas){pas.hidden=!agences.length;pas.textContent=n===agences.length?'✓':n+'/'+agences.length;pas.classList.toggle('fini',n===agences.length);pas.title=n+' récaps reçus sur '+agences.length+' aujourd\'hui'}}
   if(role==='patronne'&&agences.length&&agences.every(a=>recus.has(a.id))&&!$('v-tableau').hidden)fete();
 }
 
