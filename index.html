@@ -340,7 +340,8 @@ body.clavier .colle{bottom:10px!important}
 .card.ta{padding:4px 14px;margin-bottom:14px}.ta-ag{padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.ta-ag:first-child{border-top:0}
 .ta-top{display:flex;align-items:center;gap:8px}.ta-dot{width:10px;height:10px;border-radius:50%;flex:none}.ta-nm{font-weight:600;flex:1}
 .ta-tt{font:700 18px Manrope,"DM Sans",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ta-no{font-size:12px;color:var(--wait);font-weight:600}
-.ta-bar{height:6px;border-radius:99px;background:var(--line);margin:8px 0}.ta-bar i{display:block;height:100%;border-radius:99px}
+.ta-bar{height:8px;border-radius:99px;background:var(--line);margin:8px 0;display:flex;gap:2px;overflow:hidden}.ta-bar i{display:block;height:100%;border-radius:99px;flex:none}.ta-bar i.ta-rc{background:repeating-linear-gradient(135deg,#a98468 0 4px,#d3b8a3 4px 8px)}
+.ta-cpf{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}.ta-cpf b{color:var(--ink,#3a2e28);font-weight:700}
 .ta-ch{display:flex;gap:6px;flex-wrap:wrap}.ta-ch span{font-size:11px;border-radius:99px;padding:3px 8px;background:var(--bg)}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
@@ -1083,10 +1084,10 @@ $('t-resume').addEventListener('click',e=>{const c=e.target.closest('.res-heures
 
 // Toutes les agences pour le jour choisi : chacune séparément (jamais additionnées), pour comparer.
 function toutesAgences(rs){if(agences.length<2)return'';const auj=jour===today(),[y,m,d]=jour.split('-');
-  const L=agences.map(a=>{const r=rs.find(x=>x.agence===a.id);return{a,r,t:r?tot(r):0}}),mx=Math.max(1,...L.map(x=>x.t));
-  const pts=r=>[r.especes?`💵 ${court(r.especes)}`:'',r.cheques?`🏛 ${court(r.cheques)}`:'',r.cb?`💳 ${court(r.cb)}`:'',r.virements?`🔁 ${court(r.virements)}`:'',r.cpf?`CPF ${court(r.cpf)}`:'',r.inscriptions?`🚗 ${r.inscriptions} inscr.`:''].filter(Boolean);
-  return`<h2 class="ta-t">${auj?'Toutes les agences aujourd\'hui':'Toutes les agences ce jour-là'}</h2><p class="ta-s">${esc(new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))} · chaque agence séparément, sans le CPF</p>
-  <div class="card ta">${L.map(x=>`<div class="ta-ag" data-ta="${esc(x.a.id)}" role="button" tabindex="0"><div class="ta-top"><span class="ta-dot" style="background:${coulAg(x.a.id)}"></span><span class="ta-nm">${esc(x.a.nom)}</span>${x.r?`<span class="ta-tt">${eur(x.t)}</span>`:`<span class="ta-no">${auj?'pas encore de récap':'pas de récap'}</span>`}</div>${x.r?`<div class="ta-bar"><i style="width:${(x.t/mx*100).toFixed(1)}%;background:${coulAg(x.a.id)}"></i></div>${pts(x.r).length?`<div class="ta-ch">${pts(x.r).map(p=>`<span>${p}</span>`).join('')}</div>`:''}`:''}</div>`).join('')}</div>`}
+  const L=agences.map(a=>{const r=rs.find(x=>x.agence===a.id);return{a,r,t:r?tot(r):0,c:r?(r.cpf||0):0}}),mx=Math.max(1,...L.map(x=>x.t+x.c));
+  const pts=r=>[r.especes?`💵 ${court(r.especes)}`:'',r.cheques?`🏛 ${court(r.cheques)}`:'',r.cb?`💳 ${court(r.cb)}`:'',r.virements?`🔁 ${court(r.virements)}`:'',r.inscriptions?`🚗 ${r.inscriptions} inscr.`:''].filter(Boolean);
+  return`<h2 class="ta-t">${auj?'Toutes les agences aujourd\'hui':'Toutes les agences ce jour-là'}</h2><p class="ta-s">${esc(new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase()))} · chaque agence séparément · le CPF à part, en rayé</p>
+  <div class="card ta">${L.map(x=>`<div class="ta-ag" data-ta="${esc(x.a.id)}" role="button" tabindex="0"><div class="ta-top"><span class="ta-dot" style="background:${coulAg(x.a.id)}"></span><span class="ta-nm">${esc(x.a.nom)}</span>${x.r?`<span class="ta-tt">${eur(x.t)}</span>`:`<span class="ta-no">${auj?'pas encore de récap':'pas de récap'}</span>`}</div>${x.r?`<div class="ta-cpf"><span>CPF <b>${eur(x.c)}</b></span><span>Avec le CPF <b>${eur(x.t+x.c)}</b></span></div><div class="ta-bar"><i style="width:${(x.t/mx*100).toFixed(1)}%;background:${coulAg(x.a.id)}"></i>${x.c?`<i class="ta-rc" style="width:${(x.c/mx*100).toFixed(1)}%"></i>`:''}</div>${pts(x.r).length?`<div class="ta-ch">${pts(x.r).map(p=>`<span>${p}</span>`).join('')}</div>`:''}`:''}</div>`).join('')}</div>`}
 $('t-allag').addEventListener('click',e=>{const b=e.target.closest('[data-ta]');if(!b)return;$('t-agence').value=b.dataset.ta;majSeg();aDefiler=true;renderTableau();scrollTo({top:0,behavior:'smooth'})});
 function renderJour2(){
   if($('j-cal'))$('j-cal').value=jour;
