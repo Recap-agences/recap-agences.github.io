@@ -365,6 +365,13 @@ body.clavier .colle{bottom:10px!important}
 .et-nav{display:none}#f.etapes .et-nav{display:flex;gap:8px;position:sticky;bottom:10px;z-index:4;margin-top:16px;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(8px);box-shadow:0 10px 30px -12px rgb(60 40 30/.35)}
 #f.etapes .et-nav button{flex:1;margin:0}#f.etapes[data-etape="1"] #r-et-prec{display:none}
 #f.etapes[data-etape="3"] .et-nav{position:static;box-shadow:none;background:none;padding:0}#f.etapes[data-etape="3"] #r-et-suiv{display:none}#f.etapes[data-etape="3"] #r-et-prec{flex:0 0 auto}
+.mo-big{display:flex;align-items:baseline;gap:8px;margin:2px 0 12px}.mo-big b{font:800 32px Manrope,"DM Sans",sans-serif;letter-spacing:-.02em}.mo-big span{color:var(--mute);font-size:13px}
+.mo-wd,.mo-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.mo-wd span{font-size:11px;color:var(--mute);text-align:center}.mo-cal{margin-top:4px}
+.mo-cal div{aspect-ratio:1;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;background:var(--bg);color:var(--mute);line-height:1.2}
+.mo-cal div b{font:700 12px Manrope,"DM Sans",sans-serif;color:#fff}.mo-cal .h{background:var(--ag,#9c7464);color:color-mix(in srgb,#fff 80%,transparent)}.mo-cal .h2{background:color-mix(in srgb,var(--ag,#9c7464) 70%,#fff);color:#fff}
+.mo-cal .ou{background:var(--card);border:1.5px dashed #c98a6a;color:#b0674a}.mo-cal .ou b{color:#b0674a}.mo-cal .auj{outline:2px solid var(--ink);outline-offset:1px}.mo-cal .fut{background:transparent;opacity:.55}.mo-cal .vide{background:transparent}
+.mo-leg{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mute)}.mo-leg i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:5px;vertical-align:-1px}.mo-leg .lh{background:var(--ag,#9c7464)}.mo-leg .lo{border:1.5px dashed #c98a6a;box-sizing:border-box}.mo-leg .lr{background:var(--bg)}
+.mo-rap{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#c98a6a 14%,var(--card));color:#9a5a3e;font-size:13px}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -498,7 +505,7 @@ section.glisse{animation:glisse .32s ease-out}
 <button type="button" class="big" id="mo-save">Envoyer mes heures</button>
 <p id="mo-msg" class="msg" role="status"></p>
 <p class="note" style="text-align:center;margin:6px 0 0">Tu peux corriger tes heures jusqu'à minuit.</p></div>
-<div class="card"><h2 id="mo-mois-t">Mon mois</h2><div id="mo-liste"></div></div>
+<div class="card"><h2 id="mo-mois-t">Mon mois</h2><p class="note" style="margin:-4px 0 10px">Tes heures jour par jour</p><div id="mo-liste"></div></div>
 </section>
 
 <!-- MONITEURS (patronne) -->
@@ -954,8 +961,16 @@ async function demarrerMoniteur(){
   unsubs.push(C.hm.where('agence','==',maFicheMon.agence).where('monId','==',maFicheMon.monId).where('mois','==',today().slice(0,7)).onSnapshot(q=>{moMois=q.docs.map(d=>d.data());renderMoMois()},()=>{}));
   route()}
 const majMo=()=>{$('mo-h').textContent=fmtIn(moVal)};
-function renderMoMois(){const L=[...moMois].sort((a,b)=>b.date.localeCompare(a.date)),T=L.reduce((a,x)=>a+(+x.heures||0),0);
-  $('mo-liste').innerHTML=(L.map(x=>{const [y,m,d]=x.date.split('-');return`<div class="mo-l"><span>${esc(new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'}).replace(/^./,c=>c.toUpperCase()))}</span><b>${fmtH(x.heures)}</b></div>`}).join('')||'<p class="empty">Rien pour l\'instant ce mois-ci.</p>')+`<div class="mo-tot"><span>Total du mois</span><b>${fmtH(T)}</b></div>`}
+function renderMoMois(){const auj=today(),[y,m]=auj.split('-').map(Number),nb=new Date(y,m,0).getDate(),dec=(new Date(y,m-1,1).getDay()+6)%7;
+  const H={};moMois.forEach(x=>H[x.date]=+x.heures||0);const T=Object.values(H).reduce((a,v)=>a+v,0),nj=Object.values(H).filter(v=>v>0).length;
+  let g='';for(let k=0;k<dec;k++)g+='<div class="vide"></div>';
+  for(let d=1;d<=nb;d++){const ds=y+'-'+pad(m)+'-'+pad(d),dim=(dec+d-1)%7===6,h=H[ds];let c='',v='';
+    if(ds>auj)c='fut';else if(h>0){c=h>=5?'h':'h2';v=fmtIn(h)}else if(!dim&&ds<auj&&!(ds in H)){c='ou';v='–'}
+    if(ds===auj)c+=' auj';g+=`<div class="${c.trim()}"${ds===auj?' aria-current="date"':''}><span>${d}</span>${v?`<b>${esc(v)}</b>`:''}</div>`}
+  $('mo-liste').innerHTML=`<div class="mo-big"><b>${fmtH(T)}</b><span>sur ${nj} jour${nj>1?'s':''}</span></div>
+  <div class="mo-wd"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="mo-cal">${g}</div>
+  <div class="mo-leg"><span><i class="lh"></i>heures notées</span><span><i class="lo"></i>pas noté</span><span><i class="lr"></i>repos</span></div>
+  <p class="mo-rap">Pense à noter tes heures chaque soir avant minuit : un jour passé ne peut plus être rempli.</p>`}
 $('v-monit').addEventListener('click',e=>{const b=e.target.closest('[data-mo]');if(!b)return;const k=b.dataset.mo;moVal=k==='demi'?(moVal%1>=0.5?moVal-0.5:moVal+0.5):moVal+(+k);moVal=Math.max(0,Math.min(24,moVal));majMo()});
 $('mo-save').addEventListener('click',async()=>{const f=maFicheMon,d=today(),b=$('mo-save');b.disabled=true;msg('mo-msg','Envoi…');
   try{await C.hm.doc(f.agence+'_'+f.monId+'_'+d).set({agence:f.agence,monId:f.monId,date:d,mois:d.slice(0,7),heures:moVal,maj:firebase.firestore.FieldValue.serverTimestamp()});msg('mo-msg','✓ Tes heures sont envoyées ('+fmtH(moVal)+').','ok');b.textContent='Mettre à jour mes heures';bravo()}
