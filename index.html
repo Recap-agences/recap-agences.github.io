@@ -355,6 +355,16 @@ body.clavier .colle{bottom:10px!important}
 .cnx{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.cnx:first-child{border-top:0}
 .cnx .av{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--bg);font-weight:700;font-size:13px;color:var(--ag,var(--ink))}
 .cnx b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis}.cnx span{display:block;font-size:12px;color:var(--mute)}
+/* Récap de la secrétaire en 3 étapes */
+#r-prog{display:none}#f.etapes #r-prog{display:block;margin:0 0 14px}
+#r-prog .pg{display:flex;gap:6px}#r-prog .pg i{flex:1;height:6px;border-radius:99px;background:var(--line);transition:background .25s}
+#f[data-etape="1"] #r-prog .pg i:nth-child(-n+1),#f[data-etape="2"] #r-prog .pg i:nth-child(-n+2),#f[data-etape="3"] #r-prog .pg i{background:var(--ag,var(--ink))}
+#r-prog p{margin:8px 0 0}#r-prog span{display:block;font-size:12px;color:var(--mute)}#r-prog b{font:400 24px "DM Serif Display",serif}
+#f.etapes[data-etape="1"] [data-et]:not([data-et="1"]),#f.etapes[data-etape="2"] [data-et]:not([data-et="2"]),#f.etapes[data-etape="3"] [data-et]:not([data-et="3"]){display:none!important}
+.et-tot{display:none}#f.etapes .et-tot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-weight:600}.et-tot b{font:700 18px Manrope,"DM Sans",sans-serif}
+.et-nav{display:none}#f.etapes .et-nav{display:flex;gap:8px;position:sticky;bottom:10px;z-index:4;margin-top:16px;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(8px);box-shadow:0 10px 30px -12px rgb(60 40 30/.35)}
+#f.etapes .et-nav button{flex:1;margin:0}#f.etapes[data-etape="1"] #r-et-prec{display:none}
+#f.etapes[data-etape="3"] .et-nav{position:static;box-shadow:none;background:none;padding:0}#f.etapes[data-etape="3"] #r-et-suiv{display:none}#f.etapes[data-etape="3"] #r-et-prec{flex:0 0 auto}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -422,19 +432,22 @@ section.glisse{animation:glisse .32s ease-out}
 <div id="r-avis" hidden></div>
 <form id="f" class="card" novalidate>
 <div id="r-dir" hidden><button type="button" class="soft" id="r-retour">‹ Retour à mes chiffres</button><h2 style="margin:16px 0 6px">Modifier ou compléter le récap</h2><p class="note" style="margin:0 0 14px">Ajoute ou corrige les paiements, les inscriptions et les dépenses, puis touche « Enregistrer ».</p></div>
-<div class="two">
+<div id="r-prog" aria-live="polite"><div class="pg"><i></i><i></i><i></i></div><p><span id="r-prog-n">Étape 1 sur 3</span><b id="r-prog-t">Les paiements</b></p></div>
+<div class="two" data-et="1">
 <div><label for="r-agence">Agence</label><select id="r-agence"></select></div>
 <div><label for="r-date">Jour</label><input id="r-date" type="date"></div>
 </div>
-<div class="insc insc-ins"><div class="insc-h"><span>Inscriptions</span><b id="r-inscr-tot">0</b></div><div id="r-insc"></div></div>
-<div class="insc" id="r-heures-box" hidden><div class="insc-h"><span>Heures des moniteurs</span><b id="r-heures-tot">0 h</b></div><div id="r-heures"></div></div>
-<div class="tiles" id="r-tiles"></div>
-<div class="sorties"><div class="totx-h">Remboursements et dépenses</div><div id="r-sorties"></div><button type="button" class="soft ajout" id="r-sort-add">+ Ajouter un remboursement ou une dépense</button></div>
-<div class="totx"><div class="totx-h">Totaux de la journée</div><div id="r-totaux"></div></div>
-<div class="colle"><button type="submit" class="big" id="r-save">Envoyer mon récap</button><span id="r-save-tot"></span></div>
+<div class="insc insc-ins" data-et="2"><div class="insc-h"><span>Inscriptions</span><b id="r-inscr-tot">0</b></div><div id="r-insc"></div></div>
+<div class="insc" id="r-heures-box" data-et="3" hidden><div class="insc-h"><span>Heures des moniteurs</span><b id="r-heures-tot">0 h</b></div><div id="r-heures"></div></div>
+<div class="tiles" id="r-tiles" data-et="1"></div>
+<div class="et-tot" data-et="1"><span>Total du jour</span><b id="r-et-tot">0,00 €</b></div>
+<div class="sorties" data-et="2"><div class="totx-h">Remboursements et dépenses</div><div id="r-sorties"></div><button type="button" class="soft ajout" id="r-sort-add">+ Ajouter un remboursement ou une dépense</button></div>
+<div class="totx" data-et="3"><div class="totx-h">Totaux de la journée</div><div id="r-totaux"></div></div>
+<div class="et-nav" id="r-etnav"><button type="button" class="soft" id="r-et-prec">← Retour</button><button type="button" class="big" id="r-et-suiv">Suivant →</button></div>
+<div class="colle" data-et="3"><button type="submit" class="big" id="r-save">Envoyer mon récap</button><span id="r-save-tot"></span></div>
 <p id="r-msg" class="msg" role="status"></p>
 <p class="note" id="r-jour-note" hidden style="text-align:center">Le récap s'envoie et se corrige seulement le jour même. Après minuit, il n'est plus modifiable.</p>
-<details>
+<details data-et="3" id="r-det-note">
 <summary>Prénom et remarque pour la direction (facultatif)</summary>
 <div class="stackf" style="padding-bottom:6px">
 <div><label for="r-par">Ton prénom</label><input id="r-par" type="text" autocomplete="given-name"></div>
@@ -663,7 +676,7 @@ const lireSorties=()=>[...document.querySelectorAll('#r-sorties .so')].map(d=>({
 $('r-sort-add').addEventListener('click',()=>{ligneSortie();majTotal();const l=$('r-sorties').lastElementChild.querySelector('.mn');l.focus()});
 $('r-sorties').addEventListener('click',e=>{const b=e.target.closest('.del');if(b){b.closest('.so').remove();majTotal()}});
 $('r-sorties').addEventListener('input',()=>majTotal());$('r-sorties').addEventListener('change',()=>majTotal());
-const majTotal=()=>{const o={};MODES.forEach(m=>o[m.k]=num($(m.id).value));const t=totSorties(lireSorties());o.remb=t.remb;o.dep=t.dep;o.sortEsp=t.esp;$('r-totaux').innerHTML=listeTotaux(o,'Total de tout','Net de la journée');$('r-save-tot').textContent='Total du jour : '+eur(tot(o))+(o.cpf?' · CPF '+eur(o.cpf):'')};
+const majTotal=()=>{const o={};MODES.forEach(m=>o[m.k]=num($(m.id).value));const t=totSorties(lireSorties());o.remb=t.remb;o.dep=t.dep;o.sortEsp=t.esp;$('r-totaux').innerHTML=listeTotaux(o,'Total de tout','Net de la journée');$('r-save-tot').textContent='Total du jour : '+eur(tot(o))+(o.cpf?' · CPF '+eur(o.cpf):'');if($('r-et-tot'))$('r-et-tot').textContent=eur(tot(o))+(o.cpf?' · CPF '+eur(o.cpf):'')};
 MODES.forEach(m=>$(m.id).addEventListener('input',majTotal));
 $('r-insc').innerHTML=PERMIS.map(p=>`<div class="step"><span>${p.l}</span><span class="ctl"><button type="button" class="soft" data-p="${p.k}" data-d="-1" aria-label="Une inscription ${p.l} de moins">−</button><input id="r-${p.k}" type="number" min="0" step="1" inputmode="numeric" value="0" aria-label="Inscriptions ${p.l}"><button type="button" data-p="${p.k}" data-d="1" aria-label="Une inscription ${p.l} de plus">+</button></span></div>`).join('');
 const insVal=k=>Math.max(0,Math.min(999,Math.round(num($('r-'+k).value))));
@@ -949,6 +962,15 @@ $('mo-save').addEventListener('click',async()=>{const f=maFicheMon,d=today(),b=$
   catch(err){msg('mo-msg','Envoi refusé. Demande à ta responsable de vérifier ton accès.','err')}b.disabled=false});
 
 // ---------- secrétaire ----------
+
+// ---------- récap en 3 étapes (secrétaires) ----------
+const TITRES_ET=['Les paiements','Inscriptions et dépenses','Heures et envoi'];
+function etape(n,defile){const f=$('f');n=Math.max(1,Math.min(3,n));f.dataset.etape=n;$('r-prog-n').textContent='Étape '+n+' sur 3';
+  $('r-prog-t').textContent=n===3&&$('r-heures-box').hidden?'Vérifie et envoie':TITRES_ET[n-1];if(n===3)$('r-det-note').open=true;
+  if(defile!==false){const y=f.getBoundingClientRect().top+scrollY-70;scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
+$('r-et-suiv').addEventListener('click',()=>{vibre(8);etape(+$('f').dataset.etape+1)});
+$('r-et-prec').addEventListener('click',()=>{vibre(8);etape(+$('f').dataset.etape-1)});
+function modeEtapes(oui){$('f').classList.toggle('etapes',oui);if(oui)etape(1,false)}
 async function demarrerSecretaire(){
   chercherPrenom();
   let nom=maFiche.agence;
@@ -957,7 +979,7 @@ async function demarrerSecretaire(){
   $('r-soir').hidden=true;
   $('r-date').value=today();$('r-date').disabled=true;$('r-jour-note').hidden=false;
   if(maFiche.nom&&!$('r-par').value)$('r-par').value=maFiche.nom;
-  renderHeuresForm({});
+  renderHeuresForm({});modeEtapes(true);
   avisModifs();dejaEnvoye();
   route();
 }
@@ -992,7 +1014,7 @@ async function ajoutUniqueAgences(){const marque=C.jours.doc('reglage_ajout_agen
     for(let i=0;i<noms.length;i++){const id=slug(noms[i]),d=C.ag.doc(id);if(!(await d.get()).exists)await d.set({nom:noms[i],ordre:Date.now()+i})}
     await marque.set({fait:true,quand:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}}
 function demarrerPatronne(){
-  chercherPrenom();ajoutUniqueAgences();noterConnexion();
+  chercherPrenom();ajoutUniqueAgences();noterConnexion();modeEtapes(false);
   $('nav').hidden=false;$('n-saisie').hidden=true;$('r-dir').hidden=false;
   let premiere=true;
   unsubs.push(C.ag.onSnapshot(s=>{
