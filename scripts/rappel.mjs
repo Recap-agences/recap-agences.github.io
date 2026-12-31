@@ -23,5 +23,5 @@ const titre = 'Récap du soir manquant';
 const texte = `${manquent.join(' et ')} n'${manquent.length > 1 ? 'ont' : 'a'} pas encore envoyé ${manquent.length > 1 ? 'leur' : 'son'} récap ce soir.`;
 console.log(`${date} : ${texte}`);
 if (process.env.ESSAI) process.exit(0);
-const n = await fetch(`https://ntfy.sh/${process.env.CANAL}`, { method: 'POST', body: texte, headers: { Title: encodeURIComponent(titre).length === titre.length ? titre : '=?UTF-8?B?' + Buffer.from(titre).toString('base64') + '?=', Tags: 'warning', Click: 'https://mazouzisouad.github.io/recap-agences/', Priority: 'high' } });
+const n = await fetch(`https://ntfy.sh/${process.env.CANAL}`, { method: 'POST', body: texte, headers: { Title: encodeURIComponent(titre).length === titre.length ? titre : '=?UTF-8?B?' + Buffer.from(titre).toString('base64') + '?=', Tags: 'warning', Click: 'https://recap-agences.github.io/', Priority: 'high' } });
 if (!n.ok) throw new Error(`Envoi de la notification impossible (${n.status})`);
