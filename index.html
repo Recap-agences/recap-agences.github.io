@@ -378,13 +378,6 @@ body.clavier .colle{bottom:10px!important}
 @media (prefers-color-scheme: dark){#v-login #mi{background:rgb(35 28 24/.94)}}
 #v-login:has(#mi:not([hidden])) .route{opacity:.35}
 .dm{flex-wrap:wrap}.dm div{flex:1 1 100%}.dm button{flex:1}
-.pod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:6px 0 2px;padding:14px 10px 0;background:var(--card);border:1px solid var(--line);border-radius:14px 14px 0 0;border-bottom:0}
-.pod-c{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;min-width:0}
-.pod-m{font-size:26px;line-height:1}.p1 .pod-m{font-size:34px}
-.pod-n{font-size:13px;margin-top:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pod-v{font:700 13px Manrope,"DM Sans",sans-serif;color:var(--mute);margin:2px 0 6px;white-space:nowrap}
-.pod-b{width:100%;border-radius:10px 10px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;color:#fff;font:800 22px Manrope,"DM Sans",sans-serif}
-.p1 .pod-b{height:92px;box-shadow:inset 0 3px 0 #c9a45c}.p2 .pod-b{height:66px;opacity:.88}.p3 .pod-b{height:46px;opacity:.78}
-.pod-l{margin:0 0 12px;padding:6px 10px;font-size:11px;color:var(--mute);text-align:center;background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px}
 .ta-rg{min-width:22px;text-align:center;font:800 14px Manrope,"DM Sans",sans-serif;color:var(--mute);flex:none}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
@@ -1268,14 +1261,11 @@ $('t-resume').addEventListener('click',e=>{const c=e.target.closest('.res-heures
 
 // Toutes les agences pour le jour choisi : chacune séparément (jamais additionnées), pour comparer.
 
-// Podium du jour : les 3 premières agences, CPF compris (2e · 1re · 3e).
-function podium(R){if(R.length<2)return'';const top=R.slice(0,3),ordre=[top[1],top[0],top[2]].filter(Boolean),place=x=>top.indexOf(x);
-  return`<div class="pod" aria-label="Podium du jour">${ordre.map(x=>{const n=place(x);return`<div class="pod-c p${n+1}" data-ta="${esc(x.a.id)}" role="button" tabindex="0"><span class="pod-m">${['🥇','🥈','🥉'][n]}</span><b class="pod-n">${esc(x.a.nom)}</b><span class="pod-v">${eur(x.t+x.c)}</span><div class="pod-b" style="background:${coulAg(x.a.id)}"><span>${n+1}</span></div></div>`}).join('')}</div><p class="pod-l">Montants avec le CPF</p>`}
 function toutesAgences(rs){if(agences.length<2)return'';const auj=jour===today(),[y,m,d]=jour.split('-');
   const L=agences.map(a=>{const r=rs.find(x=>x.agence===a.id);return{a,r,t:r?tot(r):0,c:r?(r.cpf||0):0}}).sort((p,q)=>(!!q.r-!!p.r)||((q.t+q.c)-(p.t+p.c))),mx=Math.max(1,...L.map(x=>x.t+x.c)),nb=L.filter(x=>x.r).length;
   const pts=r=>[r.especes?`💵 ${court(r.especes)}`:'',r.cheques?`🏛 ${court(r.cheques)}`:'',r.cb?`💳 ${court(r.cb)}`:'',r.virements?`🔁 ${court(r.virements)}`:'',r.inscriptions?`🚗 ${r.inscriptions} inscr.`:''].filter(Boolean);
   return`<h2 class="ta-t">${auj?'Toutes les agences aujourd\'hui':'Toutes les agences ce jour-là'}</h2><p class="ta-s">Chaque agence séparément · classées du plus haut au plus bas, CPF compris</p>
-  <div class="ta-env"><b>${nb} / ${L.length}</b> récaps reçus</div>${podium(L.filter(x=>x.r))}<div class="card ta">${L.map((x,i)=>`<div class="ta-ag" data-ta="${esc(x.a.id)}" role="button" tabindex="0"><div class="ta-top">${x.r?`<span class="ta-rg r${i+1}">${i<3?['🥇','🥈','🥉'][i]:i+1}</span>`:''}<span class="ta-dot" style="background:${coulAg(x.a.id)}"></span><span class="ta-nm">${esc(x.a.nom)}</span>${x.r?`<span class="ta-tt">${eur(x.t)}</span><span class="ta-chev">›</span>`:`<span class="ta-no">${auj?'pas encore de récap':'pas de récap'}</span>`}</div>${x.r?`<div class="ta-cpf"><span>CPF <b>${eur(x.c)}</b></span><span>Avec le CPF <b>${eur(x.t+x.c)}</b></span></div><div class="ta-bar"><i style="width:${(x.t/mx*100).toFixed(1)}%;background:${coulAg(x.a.id)}"></i>${x.c?`<i class="ta-rc" style="width:${(x.c/mx*100).toFixed(1)}%"></i>`:''}</div>${pts(x.r).length?`<div class="ta-ch">${pts(x.r).map(p=>`<span>${p}</span>`).join('')}</div>`:''}`:''}</div>`).join('')}</div>`}
+  <div class="ta-env"><b>${nb} / ${L.length}</b> récaps reçus</div><div class="card ta">${L.map((x,i)=>`<div class="ta-ag" data-ta="${esc(x.a.id)}" role="button" tabindex="0"><div class="ta-top">${x.r?`<span class="ta-rg">${i+1}</span>`:''}<span class="ta-dot" style="background:${coulAg(x.a.id)}"></span><span class="ta-nm">${esc(x.a.nom)}</span>${x.r?`<span class="ta-tt">${eur(x.t)}</span><span class="ta-chev">›</span>`:`<span class="ta-no">${auj?'pas encore de récap':'pas de récap'}</span>`}</div>${x.r?`<div class="ta-cpf"><span>CPF <b>${eur(x.c)}</b></span><span>Avec le CPF <b>${eur(x.t+x.c)}</b></span></div><div class="ta-bar"><i style="width:${(x.t/mx*100).toFixed(1)}%;background:${coulAg(x.a.id)}"></i>${x.c?`<i class="ta-rc" style="width:${(x.c/mx*100).toFixed(1)}%"></i>`:''}</div>${pts(x.r).length?`<div class="ta-ch">${pts(x.r).map(p=>`<span>${p}</span>`).join('')}</div>`:''}`:''}</div>`).join('')}</div>`}
 $('t-allag').addEventListener('click',e=>{const b=e.target.closest('[data-ta]');vibre(8);if(!b)return;$('t-agence').value=b.dataset.ta;majSeg();aDefiler=true;renderTableau();location.hash='tableau';scrollTo({top:0})});
 function renderJour2(){
   if($('j-cal'))$('j-cal').value=jour;
