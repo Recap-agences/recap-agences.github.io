@@ -372,6 +372,12 @@ body.clavier .colle{bottom:10px!important}
 .mo-cal .ou{background:var(--card);border:1.5px dashed #c98a6a;color:#b0674a}.mo-cal .ou b{color:#b0674a}.mo-cal .auj{outline:2px solid var(--ink);outline-offset:1px}.mo-cal .fut{background:transparent;opacity:.55}.mo-cal .vide{background:transparent}
 .mo-leg{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--mute)}.mo-leg i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:5px;vertical-align:-1px}.mo-leg .lh{background:var(--ag,#9c7464)}.mo-leg .lo{border:1.5px dashed #c98a6a;box-sizing:border-box}.mo-leg .lr{background:var(--bg)}
 .mo-rap{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,#c98a6a 14%,var(--card));color:#9a5a3e;font-size:13px}
+.dm{display:flex;align-items:center;gap:10px;padding:12px;margin:0 0 10px;border-radius:10px;background:color-mix(in srgb,#c9a45c 14%,var(--card));border:1px solid color-mix(in srgb,#c9a45c 40%,transparent)}
+.dm div{flex:1;min-width:0}.dm b{display:block}.dm small{display:block;color:var(--mute);overflow:hidden;text-overflow:ellipsis}.dm button{min-height:38px;padding:0 12px;margin:0}
+#v-login #mi{position:relative;z-index:1;margin:6vh 0 30px;background:rgb(255 252 248/.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:0;box-shadow:0 24px 50px -24px rgb(90 60 40/.45);text-align:left}
+@media (prefers-color-scheme: dark){#v-login #mi{background:rgb(35 28 24/.94)}}
+#v-login:has(#mi:not([hidden])) .route{opacity:.35}
+.dm{flex-wrap:wrap}.dm div{flex:1 1 100%}.dm button{flex:1}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -423,12 +429,24 @@ section.glisse{animation:glisse .32s ease-out}
 <button type="submit" class="big" id="l-go">Se connecter</button>
 <button type="button" class="lien" id="l-oubli">Mot de passe oublié ?</button>
 <p id="l-msg" class="msg" role="status"></p>
+<button type="button" class="soft" id="l-inscr" style="margin-top:4px">Je suis moniteur : créer mon compte</button>
+</form>
+<form id="mi" class="card stackf" novalidate hidden>
+<h2 class="lg-t" style="font-size:24px">Créer mon compte moniteur</h2><p class="lg-s">La direction validera ta demande.</p>
+<div><label for="mi-ag">Ton agence</label><select id="mi-ag"></select></div>
+<div><label for="mi-mon">Ton prénom</label><select id="mi-mon"></select></div>
+<div><label for="mi-mail">Ton e-mail</label><input id="mi-mail" type="email" autocomplete="username" inputmode="email"></div>
+<div><label for="mi-mdp">Choisis un mot de passe (6 caractères minimum)</label><input id="mi-mdp" type="password" autocomplete="new-password"></div>
+<button type="submit" class="big" id="mi-go">Envoyer ma demande</button>
+<button type="button" class="lien" id="mi-ret">‹ Retour à la connexion</button>
+<p id="mi-msg" class="msg" role="status"></p>
 </form>
 </section>
 
 <!-- PAS D'ACCÈS -->
 <section id="v-refus" hidden>
-<div class="card"><h2>Pas d'accès</h2><p>Ce compte n'a pas accès au récap des agences. Demande à ta responsable de t'ajouter dans les réglages.</p></div>
+<div class="card" id="refus-non"><h2>Pas d'accès</h2><p>Ce compte n'a pas accès au récap des agences. Demande à ta responsable de t'ajouter dans les réglages.</p></div>
+<div class="card" id="refus-att" hidden><h2>Demande envoyée ⏳</h2><p id="refus-att-t">Ta demande est bien arrivée. Dès que la direction l'aura acceptée, tu pourras noter tes heures ici : cette page s'ouvrira toute seule.</p></div>
 </section>
 
 <!-- SAISIE -->
@@ -534,6 +552,7 @@ section.glisse{animation:glisse .32s ease-out}
 <details class="sec card" data-sec-id="equipe" open><summary><span class="si"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg></span><b>Équipe</b><small id="eq-nb"></small></summary>
 <div id="s-list"></div>
 <div id="d-box" hidden><div id="d-list"></div></div>
+<div id="dm-list"></div>
 <div id="ma-list"></div>
 <button type="button" class="ajout-acces" id="sf-ouvre">+ Nouvel accès</button>
 <form id="sf" class="stackf" novalidate hidden>
@@ -621,7 +640,7 @@ if(cfg.emulator){auth.useEmulator('http://'+cfg.emulator.auth,{disableWarnings:t
 // Hors connexion : Firebase garde une copie locale et met les envois en attente.
 fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 if('serviceWorker' in navigator&&!cfg.emulator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const C={cnx:fs.collection('recap_connexions'),ma:fs.collection('recap_moniteurs_acces'),hm:fs.collection('recap_heures_mon'),dir:fs.collection('recap_direction'),ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
+const C={dm:fs.collection('recap_demandes_mon'),cnx:fs.collection('recap_connexions'),ma:fs.collection('recap_moniteurs_acces'),hm:fs.collection('recap_heures_mon'),dir:fs.collection('recap_direction'),ag:fs.collection('recap_agences'),sec:fs.collection('recap_secretaires'),jours:fs.collection('recap_jours'),envois:fs.collection('recap_envois'),paie:{doc:id=>fs.collection('recap_jours').doc('paie_'+id)}};
 
 let role=null,moi=null,maFiche=null,agences=[],secretaires=[],recapsMois=[],recapsJour=[],unsubs=[],unsubMois=null;
 let mois=today().slice(0,7);
@@ -669,6 +688,8 @@ auth.onAuthStateChanged(async u=>{
   try{await C.sec.limit(1).get();role='patronne';return demarrerPatronne()}catch(e){}
   // moniteur ?
   try{const x=await C.ma.doc(moi).get();if(x.exists){maFicheMon=x.data();role='moniteur';return demarrerMoniteur()}}catch(e){}
+  if(demandeEnCours)await demandeEnCours;
+  $('refus-non').hidden=false;$('refus-att').hidden=true;await attendreValidation();
   montrer('refus');
 });
 
@@ -1019,6 +1040,39 @@ function ecouterConnexions(){unsubs.push(C.cnx.orderBy('quand','desc').limit(60)
   $('cnx-list').innerHTML=L.length?L.map(c=>{const q=c.quand&&c.quand.toDate?c.quand.toDate():new Date();
     const qt=q.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' à '+q.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':',' h ');
     return`<div class="cnx"><span class="av">${esc((c.email||'?')[0].toUpperCase())}</span><div style="min-width:0"><b>${esc(c.email||'')}</b><span>${esc(qt)} · ${esc(c.ville||'ville inconnue')}</span><span>${esc(c.appareil||'')}</span></div></div>`}).join(''):'<p class="note">Aucune connexion notée pour l\'instant.</p>'},()=>{}))}
+
+// ---------- inscription d'un moniteur (validée par la direction) ----------
+let demandeEnCours=null,agPublic=[];
+$('l-inscr').addEventListener('click',async()=>{$('lf').hidden=true;$('mi').hidden=false;msg('mi-msg','');
+  try{agPublic=(await C.ag.get()).docs.map(d=>({id:d.id,...d.data()})).filter(a=>MON_TEST.includes(a.id))}catch(e){agPublic=[]}
+  $('mi-ag').innerHTML=agPublic.map(a=>`<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('')||'<option value="">Aucune agence ouverte</option>';majMiMon()});
+function majMiMon(){const a=agPublic.find(x=>x.id===$('mi-ag').value);$('mi-mon').innerHTML=((a&&a.moniteurs)||[]).map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join('')||'<option value="">Demande d\'abord à la direction de t\'ajouter</option>'}
+$('mi-ag').addEventListener('change',majMiMon);
+$('mi-ret').addEventListener('click',()=>{$('mi').hidden=true;$('lf').hidden=false});
+$('mi').addEventListener('submit',async e=>{e.preventDefault();
+  const ag=$('mi-ag').value,mon=$('mi-mon').value,nom=$('mi-mon').selectedOptions[0]?.textContent||'',mail=$('mi-mail').value.trim().toLowerCase(),mdp=$('mi-mdp').value;
+  if(!ag||!mon)return msg('mi-msg','Choisis ton agence et ton prénom.','err');
+  if(!/^\S+@\S+\.\S+$/.test(mail))return msg('mi-msg','Écris ton e-mail.','err');
+  if(mdp.length<6)return msg('mi-msg','Le mot de passe doit faire au moins 6 caractères.','err');
+  $('mi-go').disabled=true;msg('mi-msg','Envoi…');
+  let fini;demandeEnCours=new Promise(ok=>fini=ok);
+  try{await auth.createUserWithEmailAndPassword(mail,mdp)}
+  catch(err){fini();demandeEnCours=null;$('mi-go').disabled=false;
+    return msg('mi-msg',/email-already-in-use/.test(err.code)?'Cet e-mail a déjà un compte : reviens à la connexion et connecte-toi.':/invalid-email/.test(err.code)?'Cet e-mail n\'est pas valide.':/weak-password/.test(err.code)?'Mot de passe trop court.':'Création impossible pour le moment. Réessaie.','err')}
+  try{await C.dm.doc(mail).set({agence:ag,monId:mon,nom:nom.slice(0,60),email:mail,quand:firebase.firestore.FieldValue.serverTimestamp()})}catch(err){}
+  fini();$('mi-go').disabled=false;$('mi').hidden=true;$('lf').hidden=false});
+let unsubAttente=null;
+async function attendreValidation(){
+  try{const d=await C.dm.doc(moi).get();if(!d.exists)return false;$('refus-att-t').textContent=`Bonjour ${d.data().nom||''} ! Ta demande est bien arrivée. Dès que la direction l'aura acceptée, tu pourras noter tes heures ici : cette page s'ouvrira toute seule.`}catch(e){return false}
+  $('refus-non').hidden=true;$('refus-att').hidden=false;
+  unsubAttente=C.ma.doc(moi).onSnapshot(x=>{if(x.exists&&!x.metadata.hasPendingWrites&&!x.metadata.fromCache)location.reload()},()=>{});unsubs.push(()=>{if(unsubAttente)unsubAttente()});return true}
+function renderDemandes(L){$('dm-list').innerHTML=L.map(d=>`<div class="dm"><div><b>${esc(d.nom||d.monId)} (${esc(nomAg(d.agence))}) demande un accès</b><small>${esc(d.mail)}</small></div><button type="button" class="big" data-dmok="${esc(d.mail)}">Accepter</button><button type="button" class="soft" data-dmno="${esc(d.mail)}">Refuser</button></div>`).join('')}
+let demandes=[];
+$('dm-list').addEventListener('click',async e=>{const ok=e.target.closest('[data-dmok]'),no=e.target.closest('[data-dmno]');if(!ok&&!no)return;
+  const mail=(ok||no).dataset[ok?'dmok':'dmno'],d=demandes.find(x=>x.mail===mail);if(!d)return;
+  if(no&&!confirmer(no,'Sûr ?'))return;(ok||no).disabled=true;
+  try{if(ok)await C.ma.doc(mail).set({agence:d.agence,monId:d.monId,nom:d.nom||d.monId});await C.dm.doc(mail).delete()}
+  catch(err){(ok||no).disabled=false;alert('Impossible pour le moment : vérifie que les règles Firebase sont à jour.')}});
 // Ajout unique (demandé par la direction) : deux agences en plus. Une fois fait, une marque l'empêche de se refaire,
 // même si une agence est retirée ensuite.
 async function ajoutUniqueAgences(){const marque=C.jours.doc('reglage_ajout_agences_2026_12');
@@ -1038,6 +1092,7 @@ function demarrerPatronne(){
     agences=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ordre||0)-(b.ordre||0));renderAgences();
   },()=>{}));
   unsubs.push(C.ma.onSnapshot(s=>{accesMon=s.docs.map(d=>({mail:d.id,...d.data()}));renderAccesMon();renderMoniteurs()},()=>{}));
+  unsubs.push(C.dm.onSnapshot(s=>{demandes=s.docs.map(d=>({mail:d.id,...d.data()}));renderDemandes(demandes)},()=>{}));
   unsubs.push(C.dir.onSnapshot(s=>{direction=s.docs.map(d=>({mail:d.id,...d.data()}));renderDir()},()=>{}));
   unsubs.push(C.sec.onSnapshot(s=>{secretaires=s.docs.map(d=>({mail:d.id,...d.data()})).sort((a,b)=>(a.nom||a.mail).localeCompare(b.nom||b.mail));renderSecr()},()=>{}));
   unsubs.push(C.jours.where('date','==',today()).onSnapshot(s=>{recapsJour=s.docs.map(d=>d.data());renderJour()},()=>{}));

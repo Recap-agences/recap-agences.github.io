@@ -73,6 +73,18 @@ service cloud.firestore {
         && request.resource.data.maj == request.time;
     }
     // Connexions de la direction : chacun note la sienne ; seule la patronne peut les lire.
+    // Demandes d'accès des moniteurs (test : Tremblay) : chacun envoie la sienne, la direction accepte ou refuse.
+    match /recap_demandes_mon/{mail} {
+      allow get: if connecte() && mail == email();
+      allow read, delete: if proprietaire();
+      allow create: if connecte() && mail == email() && !exists(ficheMon())
+        && request.resource.data.keys().hasOnly(['agence', 'monId', 'nom', 'email', 'quand'])
+        && request.resource.data.email == email()
+        && request.resource.data.agence in ['tremblay']
+        && request.resource.data.monId is string && request.resource.data.monId.size() <= 60
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+        && request.resource.data.quand == request.time;
+    }
     match /recap_connexions/{id} {
       allow create: if proprietaire()
         && request.resource.data.keys().hasOnly(['email', 'appareil', 'ville', 'quand'])
