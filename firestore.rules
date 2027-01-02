@@ -12,8 +12,12 @@ service cloud.firestore {
     function proprietaire() {
       return connecte() && (email() in [
         'votre-email@exemple.fr'
-      ] || exists(/databases/$(database)/documents/recap_direction/$(email())));
+      ] || (exists(ficheDir()) && !('agences' in get(ficheDir()).data)));
     }
+    // Associé : accès direction limité aux agences de sa fiche (lecture seule).
+    function ficheDir() { return /databases/$(database)/documents/recap_direction/$(email()); }
+    function associe() { return connecte() && exists(ficheDir()) && ('agences' in get(ficheDir()).data); }
+    function agAssoc() { return get(ficheDir()).data.agences; }
 
     // Propriétaires : tout. Secrétaire : envoie seulement le récap de SON agence,
     // sans pouvoir relire aucun récap ni aucun total.
@@ -62,6 +66,7 @@ service cloud.firestore {
     }
     match /recap_heures_mon/{id} {
       allow read, write: if proprietaire();
+      allow read: if associe() && resource.data.agence in agAssoc();
       allow read: if moniteur() && resource.data.agence == monData().agence && resource.data.monId == monData().monId;
       allow create, update: if moniteur()
         && request.resource.data.keys().hasOnly(['agence', 'monId', 'date', 'mois', 'heures', 'maj'])
@@ -86,7 +91,7 @@ service cloud.firestore {
         && request.resource.data.quand == request.time;
     }
     match /recap_connexions/{id} {
-      allow create: if proprietaire()
+      allow create: if (proprietaire() || associe())
         && request.resource.data.keys().hasOnly(['email', 'appareil', 'ville', 'quand'])
         && request.resource.data.email == email()
         && request.resource.data.appareil is string && request.resource.data.appareil.size() <= 60
@@ -99,6 +104,7 @@ service cloud.firestore {
     }
     match /recap_jours/{id} {
       allow read, write: if proprietaire();
+      allow read: if associe() && ((resource.data.agence is string && resource.data.agence in agAssoc()) || (id.matches('^paie_.*') && id.split('_')[1] in agAssoc()));
       // La secrétaire peut relire SON récap du jour (pour le corriger), rien d'autre.
       allow get: if secretaireRecap() && resource.data.agence == agenceRecap() && duJour(resource.data.date);
       allow create, update: if secretaireRecap()

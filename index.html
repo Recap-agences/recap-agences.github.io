@@ -412,6 +412,8 @@ body.pave-on nav,body.pave-on .et-nav,body.pave-on .colle{visibility:hidden}body
 .dl-fond{stroke:color-mix(in srgb,var(--ag,#9c7464) 14%,var(--card))}.dl-arc{stroke:var(--ag,#9c7464)}.dl-poi{fill:var(--card);stroke:var(--ag,#9c7464);stroke-width:4}.dl-n{fill:var(--mute);font:700 10px Manrope,"DM Sans",sans-serif;opacity:.7}
 .dl-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}.dl-mid b{font:800 44px Manrope,"DM Sans",sans-serif;letter-spacing:-.03em;line-height:1}.dl-mid span{color:var(--mute);font-size:13px;margin-top:4px}
 .dl-q{display:flex;justify-content:center;gap:8px;margin:0 0 14px;flex-wrap:wrap}.dl-q button{margin:0;min-height:38px;padding:0 14px;border-radius:99px;border:0;background:var(--bg);font:700 13px Manrope,"DM Sans",sans-serif;color:var(--ink)}.dl-q button.on{background:var(--ag,#9c7464);color:#fff}
+.as-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.as-c{display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:14px;cursor:pointer}.as-c input{width:auto;min-height:0;margin:0}.as-c i{width:8px;height:8px;border-radius:50%}
+body.associe #m-gerer-sec,body.associe details[data-sec-id="m-gerer"]{display:none}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -602,6 +604,7 @@ section.glisse{animation:glisse .32s ease-out}
 <div><label for="s-mail">Identifiant (e-mail)</label><input id="s-mail" type="email" inputmode="email" autocomplete="off"></div>
 <div><label for="s-mdp">Mot de passe (6 caractères minimum)</label><input id="s-mdp" type="text" autocomplete="new-password"></div>
 <div><label for="s-ag">Agence (ou Direction)</label><select id="s-ag"></select></div>
+<div id="s-assoc" hidden><label>Agences qu'il pourra voir</label><div id="s-assoc-l" class="as-l"></div></div>
 <button type="submit">Créer son accès</button>
 <p class="note">Donne-lui ensuite l'adresse de cette page, son e-mail et son mot de passe. Une secrétaire ne voit que le formulaire de son agence. Avec « Direction », la personne voit et peut modifier tout, comme toi (paie des moniteurs comprise).</p>
 </form>
@@ -696,7 +699,7 @@ function route(){
   let v=location.hash.slice(1);
   if(role==='moniteur')v='monit';
   else if(role!=='patronne')v='saisie';
-  else if(!['tableau','moniteurs','agences','reglages','saisie'].includes(v))v='tableau';
+  else if(!['tableau','moniteurs','agences','reglages','saisie'].includes(v)||(agLim&&v==='reglages'))v='tableau';
   montrer(v);
 }
 addEventListener('hashchange',route);
@@ -728,7 +731,8 @@ auth.onAuthStateChanged(async u=>{
   // secrétaire ?
   try{const s=await C.sec.doc(moi).get();if(s.exists){maFiche=s.data();role='secretaire';return demarrerSecretaire()}}catch(e){}
   // patronne ? (seuls les propriétaires peuvent lister les secrétaires)
-  try{await C.sec.limit(1).get();role='patronne';return demarrerPatronne()}catch(e){}
+  agLim=null;try{await C.sec.limit(1).get();role='patronne';return demarrerPatronne()}catch(e){}
+  try{const d=await C.dir.doc(moi).get();if(d.exists&&Array.isArray(d.data().agences)){agLim=d.data().agences;role='patronne';return demarrerPatronne()}}catch(e){}
   // moniteur ?
   try{const x=await C.ma.doc(moi).get();if(x.exists){maFicheMon=x.data();role='moniteur';return demarrerMoniteur()}}catch(e){}
   if(demandeEnCours)await demandeEnCours;
@@ -932,11 +936,18 @@ function bilan(ag,S,T){const sa=salaires(ag),sorties=S.remb+S.dep,res=T-sorties-
   <div class="bil-c"><small>Il reste ce mois-ci</small><b class="${res<0?'neg':''}">${eur(res)}</b><p class="bil-x">C'est ce qui reste à l'agence <b>une fois tout le monde payé</b> : les dépenses et les salaires des moniteurs.</p><span>${eur(T)} encaissés − ${eur(sorties)} de dépenses − ${eur(sa.du)} de salaires</span></div>
   </div>${sa.manque?`<p class="note" style="margin:10px 2px 0">⚠️ ${sa.manque} moniteur${sa.manque>1?'s':''} sans taux horaire (onglet Moniteurs).</p>`:''}`}
 
+
+// Associé : accès direction limité à certaines agences (agLim). Toutes les lectures passent agence par agence.
+let agLim=null;
+function lireJours(f){if(!agLim)return f(C.jours).get().then(q=>q.docs.map(d=>d.data()));
+  return Promise.all(agLim.map(a=>f(C.jours.where('agence','==',a)).get().then(q=>q.docs.map(d=>d.data())))).then(L=>L.flat())}
+function ecouterJours(f,cb,err){if(!agLim)return f(C.jours).onSnapshot(s=>cb(s.docs.map(d=>d.data())),err||(()=>{}));
+  const parts={};const us=agLim.map(a=>f(C.jours.where('agence','==',a)).onSnapshot(s=>{parts[a]=s.docs.map(d=>d.data());cb(Object.values(parts).flat())},err||(()=>{})));return()=>us.forEach(u=>u())}
 // ---------- moniteurs : comparaison sur 6 mois ----------
 const histo={};let histoCle='';
 const six=()=>{const [y,m]=mois.split('-').map(Number);return[5,4,3,2,1,0].map(n=>{const d=new Date(y,m-1-n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)})};
 async function chargerHisto(){const L=six(),k=L.join(',');if(histoCle===k)return;histoCle=k;
-  try{const q=await C.jours.where('mois','in',L).get();histo[k]=q.docs.map(d=>d.data());if(histoCle===k)renderHisto()}catch(e){}}
+  try{histo[k]=await lireJours(c=>c.where('mois','in',L));if(histoCle===k)renderHisto()}catch(e){}}
 function renderHisto(){const L=six(),k=L.join(','),ag=$('t-agence').value,el=$('m-histo');if(!el)return;
   if(!histo[k]){el.innerHTML='<p class="empty">Chargement…</p>';chargerHisto();return}
   const rs=[...histo[k].filter(r=>r.mois!==mois),...recapsMois].filter(r=>r.agence===ag),fiche=agences.find(a=>a.id===ag),mons=(fiche?.moniteurs)||[],h={};
@@ -1168,19 +1179,20 @@ async function ajoutUniqueAgences(){const marque=C.jours.doc('reglage_ajout_agen
     for(let i=0;i<noms.length;i++){const id=slug(noms[i]),d=C.ag.doc(id);if(!(await d.get()).exists)await d.set({nom:noms[i],ordre:Date.now()+i})}
     await marque.set({fait:true,quand:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}}
 function demarrerPatronne(){
-  chercherPrenom();ajoutUniqueAgences();noterConnexion();modeEtapes(false);
+  chercherPrenom();if(!agLim)ajoutUniqueAgences();noterConnexion();modeEtapes(false);
+  $('n-reglages').hidden=!!agLim;document.body.classList.toggle('associe',!!agLim);
   $('nav').hidden=false;$('n-saisie').hidden=true;$('r-dir').hidden=false;
   let premiere=true;
   unsubs.push(C.ag.onSnapshot(s=>{
-    if(premiere&&s.empty&&!s.metadata.fromCache){premiere=false;AGENCES_DE_DEPART.forEach((nom,i)=>C.ag.doc(slug(nom)).set({nom,ordre:i+1}).catch(()=>{}))}
+    if(premiere&&s.empty&&!s.metadata.fromCache&&!agLim){premiere=false;AGENCES_DE_DEPART.forEach((nom,i)=>C.ag.doc(slug(nom)).set({nom,ordre:i+1}).catch(()=>{}))}
     premiere=false;
-    agences=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ordre||0)-(b.ordre||0));renderAgences();
+    agences=s.docs.map(d=>({id:d.id,...d.data()})).filter(a=>!agLim||agLim.includes(a.id)).sort((a,b)=>(a.ordre||0)-(b.ordre||0));renderAgences();
   },()=>{}));
-  unsubs.push(C.ma.onSnapshot(s=>{accesMon=s.docs.map(d=>({mail:d.id,...d.data()}));renderAccesMon();renderMoniteurs()},()=>{}));
-  unsubs.push(C.dm.onSnapshot(s=>{demandes=s.docs.map(d=>({mail:d.id,...d.data()}));renderDemandes(demandes)},()=>{}));
-  unsubs.push(C.dir.onSnapshot(s=>{direction=s.docs.map(d=>({mail:d.id,...d.data()}));renderDir()},()=>{}));
-  unsubs.push(C.sec.onSnapshot(s=>{secretaires=s.docs.map(d=>({mail:d.id,...d.data()})).sort((a,b)=>(a.nom||a.mail).localeCompare(b.nom||b.mail));renderSecr()},()=>{}));
-  unsubs.push(C.jours.where('date','==',today()).onSnapshot(s=>{recapsJour=s.docs.map(d=>d.data());renderJour()},()=>{}));
+  if(!agLim)unsubs.push(C.ma.onSnapshot(s=>{accesMon=s.docs.map(d=>({mail:d.id,...d.data()}));renderAccesMon();renderMoniteurs()},()=>{}));
+  if(!agLim)unsubs.push(C.dm.onSnapshot(s=>{demandes=s.docs.map(d=>({mail:d.id,...d.data()}));renderDemandes(demandes)},()=>{}));
+  if(!agLim)unsubs.push(C.dir.onSnapshot(s=>{direction=s.docs.map(d=>({mail:d.id,...d.data()}));renderDir()},()=>{}));
+  if(!agLim)unsubs.push(C.sec.onSnapshot(s=>{secretaires=s.docs.map(d=>({mail:d.id,...d.data()})).sort((a,b)=>(a.nom||a.mail).localeCompare(b.nom||b.mail));renderSecr()},()=>{}));
+  unsubs.push(ecouterJours(c=>c.where('date','==',today()),L=>{recapsJour=L;renderJour()}));
   ecouterMois();route();
 }
 const slug=nom=>nom.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||('agence-'+Date.now());
@@ -1189,14 +1201,19 @@ function renderAgences(){
   const opts=agences.map(a=>`<option value="${esc(a.id)}">${esc(a.nom)}</option>`).join('');
   const sel=$('r-agence'),cur=sel.value;sel.innerHTML=opts||'<option value="">Aucune agence</option>';if(agences.some(a=>a.id===cur))sel.value=cur;
   const ta=$('t-agence'),tc=ta.value;ta.innerHTML=opts;if(agences.some(a=>a.id===tc))ta.value=tc;majSeg();
-  const sa=$('s-ag'),sc=sa.value;sa.innerHTML=opts+'<option value="__direction">Direction (accès complet)</option>'+agences.filter(a=>MON_TEST.includes(a.id)).flatMap(a=>(a.moniteurs||[]).filter(m=>m.actif!==false).map(m=>`<option value="__mon:${esc(a.id)}:${esc(m.id)}">Moniteur — ${esc(m.nom)} (${esc(a.nom)})</option>`)).join('');if(sc.startsWith('__mon:')&&[...sa.options].some(o=>o.value===sc))sa.value=sc;else if(sc==='__direction')sa.value=sc;else if(agences.some(a=>a.id===sc))sa.value=sc;
+  const sa=$('s-ag'),sc=sa.value;sa.innerHTML=opts+'<option value="__direction">Direction (accès complet)</option><option value="__assoc">Associé (agences choisies)</option>'+agences.filter(a=>MON_TEST.includes(a.id)).flatMap(a=>(a.moniteurs||[]).filter(m=>m.actif!==false).map(m=>`<option value="__mon:${esc(a.id)}:${esc(m.id)}">Moniteur — ${esc(m.nom)} (${esc(a.nom)})</option>`)).join('');if(sc.startsWith('__mon:')&&[...sa.options].some(o=>o.value===sc))sa.value=sc;else if(sc==='__direction')sa.value=sc;else if(agences.some(a=>a.id===sc))sa.value=sc;
   if(!document.activeElement?.matches?.('.fe-ed input[type=date],.fe-ed input[type=text]'))$('a-list').innerHTML=agences.map(a=>{const f=a.fermes||{},res=[(f.hebdo||[]).length?'fermée le '+(f.hebdo||[]).map(w=>JOURS_S[w]).join(', '):'',(f.dates||[]).length?(f.dates.length+' période'+(f.dates.length>1?'s':'')):'',f.feries?'jours fériés':''].filter(Boolean).join(' · ');
     return`<div class="ag"><span class="n">${esc(a.nom)}<small>${res?'🔒 '+esc(res):'Aucun jour fermé'}</small></span><button type="button" class="soft" data-ferm="${esc(a.id)}">Jours fermés</button><button type="button" class="soft" data-del="${esc(a.id)}">Retirer</button></div>${fermOuvert===a.id?editeurFerm(a):''}`}).join('')||'<p class="empty">Aucune agence.</p>';
   chargerExistant();renderSecr();renderJour();renderTableau();renderHeuresForm();
 }
 let direction=[];
+
+// Associé : cases à cocher des agences qu'il pourra voir.
+function majAssoc(){const on=$('s-ag').value==='__assoc';$('s-assoc').hidden=!on;if(!on)return;const ch=new Set([...document.querySelectorAll('#s-assoc-l input:checked')].map(i=>i.value));
+  $('s-assoc-l').innerHTML=agences.map(a=>`<label class="as-c"><input type="checkbox" value="${esc(a.id)}"${ch.has(a.id)?' checked':''}><i style="background:${coulAg(a.id)}"></i>${esc(a.nom)}</label>`).join('')}
+$('s-ag').addEventListener('change',majAssoc);
 function renderDir(){majCompteurs();$('d-box').hidden=!direction.length;
-  $('d-list').innerHTML=direction.map(d=>`<div class="ag pers">${avatar(d.nom||d.mail,'#3a2e28')}<span class="n">${esc(d.nom||d.mail)}<small>${esc(d.mail)}</small></span><span class="tag" style="--c:#3a2e28">Direction</span><span class="act"><button type="button" class="soft" data-mdp="${esc(d.mail)}">Nouveau mot de passe</button>${d.mail===moi?'':`<button type="button" class="soft" data-dret="${esc(d.mail)}">Retirer</button>`}</span></div>`).join('')}
+  $('d-list').innerHTML=direction.map(d=>`<div class="ag pers">${avatar(d.nom||d.mail,'#3a2e28')}<span class="n">${esc(d.nom||d.mail)}<small>${esc(d.mail)}</small></span><span class="tag" style="--c:#3a2e28">${Array.isArray(d.agences)?'Associé · '+esc(d.agences.map(nomAg).join(', ')):'Direction'}</span><span class="act"><button type="button" class="soft" data-mdp="${esc(d.mail)}">Nouveau mot de passe</button>${d.mail===moi?'':`<button type="button" class="soft" data-dret="${esc(d.mail)}">Retirer</button>`}</span></div>`).join('')}
 $('d-list').addEventListener('click',async e=>{
   const m=e.target.closest('[data-mdp]');
   if(m){try{await auth.sendPasswordResetEmail(m.dataset.mdp);msg('s-msg','E-mail envoyé à '+m.dataset.mdp+' pour choisir un nouveau mot de passe (penser aux spams).','ok')}catch(err){msg('s-msg','Impossible d\'envoyer l\'e-mail.','err')}return}
@@ -1242,6 +1259,7 @@ $('sf').addEventListener('submit',async e=>{
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail))return msg('s-msg','L\'e-mail n\'est pas valide.','err');
   if(mail===moi)return msg('s-msg','C\'est ton propre compte.','err');
   if(mdp.length<6)return msg('s-msg','Le mot de passe doit faire au moins 6 caractères.','err');
+  if($('s-ag').value==='__assoc'&&!document.querySelector('#s-assoc-l input:checked'))return msg('s-msg','Coche au moins une agence pour cet associé.','err');
   msg('s-msg','Création…');
   let res='cree';
   const app2=firebase.apps.find(a=>a.name==='creation')||firebase.initializeApp(cfg,'creation');const a2=app2.auth();
@@ -1251,6 +1269,8 @@ $('sf').addEventListener('submit',async e=>{
   finally{try{await a2.signOut()}catch(e2){}}
   if(ag.startsWith('__mon:')){const [,aid,mid]=ag.split(':'),mo=(agences.find(a=>a.id===aid)?.moniteurs||[]).find(m=>m.id===mid);
     try{await C.ma.doc(mail).set({agence:aid,monId:mid,nom:mo?.nom||nom});$('s-nom').value='';$('s-mail').value='';$('s-mdp').value='';msg('s-msg',`Accès moniteur créé pour ${mo?.nom||nom}. Il pourra noter ses heures.`,'ok')}catch(err){msg('s-msg','Impossible de créer l\'accès moniteur. As-tu bien collé les dernières règles dans Firebase ?','err')}return}
+  if(ag==='__assoc'){const L=[...document.querySelectorAll('#s-assoc-l input:checked')].map(i=>i.value);
+    try{await C.dir.doc(mail).set({nom,agences:L});$('s-nom').value='';$('s-mail').value='';$('s-mdp').value='';msg('s-msg',`Accès associé créé pour ${nom} : ${L.map(nomAg).join(', ')}${res==='existe'?' (son compte existait déjà, il garde son mot de passe)':''}.`,'ok')}catch(err){msg('s-msg','Impossible de créer l\'accès associé : vérifie que les règles Firebase sont à jour.','err')}return}
   if(ag==='__direction'){try{await C.dir.doc(mail).set({nom});$('s-nom').value='';$('s-mail').value='';$('s-mdp').value='';msg('s-msg',`Accès direction créé pour ${nom}${res==='existe'?' (son compte existait déjà, il garde son mot de passe)':''}.`,'ok')}catch(err){msg('s-msg','Impossible de donner l\'accès direction. As-tu bien collé les dernières règles dans Firebase ?','err')}return}
   try{await C.sec.doc(mail).set({nom,agence:ag});
     $('s-nom').value='';$('s-mail').value='';$('s-mdp').value='';
@@ -1520,8 +1540,8 @@ $('t-copy').addEventListener('click',async()=>{
 });
 function ecouterMois(){
   if(unsubMois)unsubMois();const m=mois;
-  C.jours.where('mois','==',moisPrec(m)).get().then(s=>{if(m!==mois)return;recapsPrec=s.docs.map(d=>d.data());precPour=m;renderTableau()},()=>{});
-  unsubMois=C.jours.where('mois','==',m).onSnapshot(s=>{if(m!==mois)return;recapsMois=s.docs.map(d=>d.data());renderTableau()},()=>{});
+  lireJours(c=>c.where('mois','==',moisPrec(m))).then(L=>{if(m!==mois)return;recapsPrec=L;precPour=m;renderTableau()},()=>{});
+  unsubMois=ecouterJours(c=>c.where('mois','==',m),L=>{if(m!==mois)return;recapsMois=L;renderTableau()});
 }
 }
 </script>
