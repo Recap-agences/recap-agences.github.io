@@ -414,6 +414,8 @@ body.pave-on nav,body.pave-on .et-nav,body.pave-on .colle{visibility:hidden}body
 .dl-q{display:flex;justify-content:center;gap:8px;margin:0 0 14px;flex-wrap:wrap}.dl-q button{margin:0;min-height:38px;padding:0 14px;border-radius:99px;border:0;background:var(--bg);font:700 13px Manrope,"DM Sans",sans-serif;color:var(--ink)}.dl-q button.on{background:var(--ag,#9c7464);color:#fff}
 .as-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.as-c{display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;font-size:14px;cursor:pointer}.as-c input{width:auto;min-height:0;margin:0}.as-c i{width:8px;height:8px;border-radius:50%}
 body.associe #m-gerer-sec,body.associe details[data-sec-id="m-gerer"]{display:none}
+.mo-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.mo-nav h2{margin:0;text-align:center;flex:1}.mo-nav button{width:38px;min-height:38px;padding:0;margin:0;border-radius:50%}.mo-nav button:disabled{opacity:.3}
+.mo-3{display:flex;gap:8px;margin-top:12px}.mo-t{flex:1;margin:0;border:0;border-radius:12px;padding:10px 4px;background:var(--bg);color:var(--mute);font-size:12px;display:flex;flex-direction:column;align-items:center;min-height:0}.mo-t b{font:800 17px Manrope,"DM Sans",sans-serif;color:var(--ink)}.mo-t.on{outline:2px solid var(--ag,#9c7464)}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -566,7 +568,7 @@ section.glisse{animation:glisse .32s ease-out}
 <button type="button" class="big" id="mo-save">Envoyer mes heures</button>
 <p id="mo-msg" class="msg" role="status"></p>
 <p class="note" style="text-align:center;margin:6px 0 0">Tu peux corriger tes heures jusqu'à minuit.</p></div>
-<div class="card"><h2 id="mo-mois-t">Mon mois</h2><p class="note" style="margin:-4px 0 10px">Tes heures jour par jour</p><div id="mo-liste"></div></div>
+<div class="card"><div class="mo-nav"><button type="button" class="soft" data-mom="-1" aria-label="Mois précédent">‹</button><h2 id="mo-mois-t">Mon mois</h2><button type="button" class="soft" data-mom="1" aria-label="Mois suivant">›</button></div><p class="note" style="margin:-2px 0 10px;text-align:center">Tes heures jour par jour · ‹ › pour les autres mois</p><div id="mo-liste"></div></div>
 </section>
 
 <!-- MONITEURS (patronne) -->
@@ -1042,7 +1044,7 @@ let agMon=null;
 async function demarrerMoniteur(){try{const x=await C.ag.doc(maFicheMon.agence).get();if(x.exists)agMon=x.data()}catch(e){}
   chercherPrenom();$('nav').hidden=true;teinte(maFicheMon.agence);
   const [y,m,d]=today().split('-');$('mo-jour').textContent=new Date(+y,+m-1,+d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
-  $('mo-mois-t').textContent='Mon mois de '+new Date(+y,+m-1,1).toLocaleDateString('fr-FR',{month:'long'});
+  moVue=today().slice(0,7);chargerMoMois();
   try{const x=await C.hm.doc(maFicheMon.agence+'_'+maFicheMon.monId+'_'+today()).get();if(x.exists){moVal=+x.data().heures||0;$('mo-save').textContent='Mettre à jour mes heures'}}catch(e){}
   majMo();
   unsubs.push(C.hm.where('agence','==',maFicheMon.agence).where('monId','==',maFicheMon.monId).where('mois','==',today().slice(0,7)).onSnapshot(q=>{moMois=q.docs.map(d=>d.data());renderMoMois()},()=>{}));
@@ -1057,16 +1059,30 @@ const majMo=()=>{$('mo-h').textContent=moVal?fmtH(moVal):'0 h';const v=Math.min(
   ['pointerup','pointercancel'].forEach(t=>d.addEventListener(t,()=>{tient=false}));
   d.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowUp'){moVal=Math.min(12,moVal+.5);majMo();e.preventDefault()}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){moVal=Math.max(0,moVal-.5);majMo();e.preventDefault()}});
   document.addEventListener('click',e=>{const q=e.target.closest('[data-moq]');if(!q)return;vibre(6);moVal=+q.dataset.moq;majMo()})})();
-function renderMoMois(){const auj=today(),[y,m]=auj.split('-').map(Number),nb=new Date(y,m,0).getDate(),dec=(new Date(y,m-1,1).getDay()+6)%7;
-  const H={};moMois.forEach(x=>H[x.date]=+x.heures||0);const T=Object.values(H).reduce((a,v)=>a+v,0),nj=Object.values(H).filter(v=>v>0).length;
+// Mois affiché sur l'écran du moniteur (le mois en cours se met à jour tout seul ; les mois passés se lisent une fois).
+let moVue='',moCache={};
+const moisDe=(m,n)=>{const [y,mo]=m.split('-').map(Number),d=new Date(y,mo-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const trois=()=>{const c=today().slice(0,7);return[moisDe(c,-2),moisDe(c,-1),c]};
+function chargerMoMois(){const f=maFicheMon;if(!f)return;const L=[...new Set([...trois(),moVue])].filter(m=>m!==today().slice(0,7)&&!moCache[m]);if(!L.length)return renderMoMois();
+  C.hm.where('agence','==',f.agence).where('monId','==',f.monId).where('mois','in',L).get().then(q=>{L.forEach(m=>moCache[m]=[]);q.docs.forEach(d=>{const x=d.data();(moCache[x.mois]=moCache[x.mois]||[]).push(x)});renderMoMois()},()=>{})}
+function renderMoMois(){const auj=today(),cur=auj.slice(0,7),vue=moVue||cur,[y,m]=vue.split('-').map(Number),nb=new Date(y,m,0).getDate(),dec=(new Date(y,m-1,1).getDay()+6)%7;
+  const docs=m=>m===cur?moMois:(moCache[m]||[]);
+  $('mo-mois-t').textContent=new Date(y,m-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,c=>c.toUpperCase());
+  document.querySelector('[data-mom="1"]').disabled=vue>=cur;document.querySelector('[data-mom="-1"]').disabled=vue<=moisDe(cur,-24);
+  const H={};docs(vue).forEach(x=>H[x.date]=+x.heures||0);const T=Object.values(H).reduce((a,v)=>a+v,0),nj=Object.values(H).filter(v=>v>0).length;
   let g='';for(let k=0;k<dec;k++)g+='<div class="vide"></div>';
   for(let d=1;d<=nb;d++){const ds=y+'-'+pad(m)+'-'+pad(d),dim=(dec+d-1)%7===6,h=H[ds];let c='',v='';
     if(ds>auj)c='fut';else if(h>0){c=h>=5?'h':'h2';v=fmtIn(h)}else if(!dim&&ds<auj&&!(ds in H)&&!fermeture(agMon,ds)){c='ou';v='–'}
     if(ds===auj)c+=' auj';g+=`<div class="${c.trim()}"${ds===auj?' aria-current="date"':''}><span>${d}</span>${v?`<b>${esc(v)}</b>`:''}</div>`}
+  const tuiles=trois().map(mm=>{const t=docs(mm).reduce((a,x)=>a+(+x.heures||0),0),[yy,mo]=mm.split('-').map(Number);
+    return`<button type="button" class="mo-t${mm===vue?' on':''}" data-mov="${mm}"><b>${moCache[mm]||mm===cur?fmtH(t):'…'}</b><span>${new Date(yy,mo-1,1).toLocaleDateString('fr-FR',{month:'long'})}</span></button>`}).join('');
   $('mo-liste').innerHTML=`<div class="mo-big"><b>${fmtH(T)}</b><span>sur ${nj} jour${nj>1?'s':''}</span></div>
   <div class="mo-wd"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div class="mo-cal">${g}</div>
   <div class="mo-leg"><span><i class="lh"></i>heures notées</span><span><i class="lo"></i>pas noté</span><span><i class="lr"></i>repos</span></div>
-  <p class="mo-rap">Pense à noter tes heures chaque soir avant minuit : un jour passé ne peut plus être rempli.</p>`}
+  <div class="mo-3">${tuiles}</div>
+  ${vue===cur?'<p class="mo-rap">Pense à noter tes heures chaque soir avant minuit : un jour passé ne peut plus être rempli.</p>':''}`}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-mom]'),t=e.target.closest('[data-mov]');if(!a&&!t)return;if(role!=='moniteur')return;vibre(6);
+  moVue=t?t.dataset.mov:moisDe(moVue||today().slice(0,7),+a.dataset.mom);chargerMoMois();renderMoMois()});
 $('v-monit').addEventListener('click',e=>{const b=e.target.closest('[data-mo]');if(!b)return;const k=b.dataset.mo;moVal=k==='demi'?(moVal%1>=0.5?moVal-0.5:moVal+0.5):moVal+(+k);moVal=Math.max(0,Math.min(24,moVal));majMo()});
 $('mo-save').addEventListener('click',async()=>{const f=maFicheMon,d=today(),b=$('mo-save');b.disabled=true;msg('mo-msg','Envoi…');
   try{await C.hm.doc(f.agence+'_'+f.monId+'_'+d).set({agence:f.agence,monId:f.monId,date:d,mois:d.slice(0,7),heures:moVal,maj:firebase.firestore.FieldValue.serverTimestamp()});msg('mo-msg','✓ Tes heures sont envoyées ('+fmtH(moVal)+').','ok');b.textContent='Mettre à jour mes heures';bravo()}
