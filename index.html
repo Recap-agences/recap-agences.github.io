@@ -390,6 +390,17 @@ body.clavier .colle{bottom:10px!important}
 .car-c.vide{opacity:.6}.car-n{font-weight:600;opacity:.92}.car-v{font:800 32px Manrope,"DM Sans",sans-serif;letter-spacing:-.03em;margin:4px 0 2px}.car-s{font-size:12px;opacity:.82}
 .car-c svg{display:block;width:100%;height:80px;margin:10px 0}.car-ch{display:flex;gap:6px;flex-wrap:wrap}.car-ch span{font-size:11px;padding:3px 8px;border-radius:99px;background:rgb(255 255 255/.16)}
 .car-dots{display:flex;justify-content:center;gap:6px;margin:0 0 14px}.car-dots i{width:7px;height:7px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}.car-dots i.on{width:18px;background:var(--ag,#9c7464)}
+#pave{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-radius:24px 24px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -12px 30px -14px rgb(60 40 30/.4);animation:pvin .2s ease-out}
+@keyframes pvin{from{transform:translateY(100%)}to{transform:none}}@media (prefers-reduced-motion: reduce){#pave{animation:none}}
+.pv-h{display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px}.pv-h span{font-size:14px;color:var(--mute);font-weight:600}.pv-h b{font:800 28px Manrope,"DM Sans",sans-serif;letter-spacing:-.02em}
+.pv-k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pv-k button,.pv-b button{margin:0;min-height:54px;border-radius:14px;border:0;background:var(--bg);color:var(--ink);font:700 22px Manrope,"DM Sans",sans-serif}
+.pv-k button,.pv-b button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}.pv-k button:active,.pv-b button:active{transform:scale(.96)}.pv-b{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:8px}.pv-b button{font:600 15px "DM Sans",sans-serif}#pv-ok{background:var(--ink);color:var(--card)}
+body.pave-on nav,body.pave-on .et-nav,body.pave-on .colle{visibility:hidden}body.pave-on #v-saisie{padding-bottom:360px}
+.tile.pv-act{outline:2px solid var(--ag,var(--ink));outline-offset:2px}
+.mcl{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}.mcl:first-child{border-top:0}
+.mcl-r{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 13px Manrope,"DM Sans",sans-serif;background:var(--bg);color:var(--mute);flex:none}.mcl-r.un{background:var(--ag,#9c7464);color:#fff}
+.mcl-a{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ag,#9c7464) 16%,var(--card));color:var(--ag,#9c7464);font-weight:700;flex:none}
+.mcl-m{flex:1;min-width:0}.mcl-m b{display:block}.mcl-m small,.mcl-h small{display:block;font-size:12px;color:var(--mute)}.mcl-h{text-align:right}.mcl-h b{font:800 18px Manrope,"DM Sans",sans-serif}
 section.glisse{animation:glisse .32s ease-out}
 @keyframes glisse{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 #bravo{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
@@ -422,6 +433,9 @@ section.glisse{animation:glisse .32s ease-out}
 <h1>Récap des agences</h1>
 <p id="salut" hidden></p>
 <div class="qui" id="qui" hidden><span id="qui-txt"></span><button type="button" class="soft" id="deco">Déconnexion</button></div>
+<div id="pave" hidden aria-label="Pavé de chiffres"><div class="pv-h"><span id="pv-l"></span><b id="pv-v">0 €</b></div>
+<div class="pv-k"><button type="button" data-pv="1">1</button><button type="button" data-pv="2">2</button><button type="button" data-pv="3">3</button><button type="button" data-pv="4">4</button><button type="button" data-pv="5">5</button><button type="button" data-pv="6">6</button><button type="button" data-pv="7">7</button><button type="button" data-pv="8">8</button><button type="button" data-pv="9">9</button><button type="button" data-pv=",">,</button><button type="button" data-pv="0">0</button><button type="button" data-pv="del" aria-label="Effacer un chiffre">⌫</button></div>
+<div class="pv-b"><button type="button" data-pv="clr">Effacer</button><button type="button" data-pv="ok" id="pv-ok">OK · case suivante →</button></div></div>
 <nav id="nav" hidden><a href="#saisie" id="n-saisie"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Récap du soir</span></a><a href="#tableau" id="n-tableau"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Mes chiffres</span></a><a href="#moniteurs" id="n-moniteurs"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .6 3.2 2.3 3.6 5.2"/></svg><span>Moniteurs</span></a><a href="#agences" id="n-agences"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Agences</span><b id="n-pas" hidden></b></a><a href="#reglages" id="n-reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Réglages</span></a></nav>
 </header>
 
@@ -542,6 +556,7 @@ section.glisse{animation:glisse .32s ease-out}
 <section id="v-moniteurs" hidden>
 <div class="hero mo-hero" id="m-hero"></div>
 <div class="card" id="ctl-card" style="margin-top:14px" hidden><h2>Contrôle des heures</h2><div id="ctl-corps"></div></div>
+<div class="card" id="mclass-card" style="margin-top:14px" hidden><h2>Classement du mois</h2><p class="note" id="mclass-s" style="margin:-4px 0 6px"></p><div id="mclass"></div></div>
 <div class="card" style="margin-top:14px"><h2>Heures du mois</h2><p class="note" style="margin:-4px 0 12px">Touche un moniteur pour son taux, son virement et le paiement.</p><div id="m-list"></div></div>
 <details class="sec card" data-sec-id="m-histo" style="margin-top:14px"><summary><b>Sur les 6 derniers mois</b></summary><div id="m-histo"></div></details>
 <details class="sec card" data-sec-id="m-jours" style="margin-top:14px"><summary><b>Détail jour par jour</b></summary>
@@ -860,6 +875,8 @@ function renderCtl(){const ag=$('t-agence').value,acc=accesMon.filter(x=>x.agenc
     +`<div class="ctl-b"><div class="totx-h" style="margin-top:12px">Sur le mois</div>${bilan.map(x=>`<div class="ctl-r"><span><b>${esc(x.a.nom)}</b></span><span class="ctl-s">secrétaire ${fmtH(x.ts)} · lui ${fmtH(x.tm)}${Math.abs(x.ts-x.tm)<0.01?' ✓':''}</span></div>`).join('')}</div>`}
 const monOuverts=new Set();
 $('m-list').addEventListener('click',e=>{if(!e.target.isConnected||e.target.closest('.mc-det,input,select,textarea,button,label'))return;if(document.activeElement?.closest?.('#m-list .mc-det'))return;const c=e.target.closest('.mc');if(!c)return;const id=c.dataset.monId;monOuverts.has(id)?monOuverts.delete(id):monOuverts.add(id);c.classList.toggle('ouvert')});
+$('mclass').addEventListener('click',e=>{const b=e.target.closest('[data-mcl]');if(!b)return;vibre(8);const id=b.dataset.mcl;monOuverts.add(id);
+  const c=document.querySelector(`#m-list [data-mon-id="${CSS.escape(id)}"]`);if(c){c.classList.add('ouvert');c.scrollIntoView({behavior:'smooth',block:'center'})}});
 function renderMoniteurs(){
   if(!$('m-list'))return;
   try{renderCtl()}catch(e){}
@@ -873,6 +890,10 @@ function renderMoniteurs(){
   const ml=$('t-mois-l').textContent;
   const P=paiePour(ag);let TE=0,TD=0,TP=0;vus.forEach(m=>{const c=calcPaie(tot[m.id],P[m.id]);TE+=c.esp;TD+=c.du;TP+=Math.min(c.esp,+P[m.id]?.paye?.montant||0)});
   $('m-hero').innerHTML=`<div><small class="agt">${esc(nomAg(ag))}</small><small>Heures de conduite en ${esc(ml)}</small><b>${fmtH(T)}</b><small class="net">${vus.length} moniteur${vus.length>1?'s':''}${TD?` · Salaires dus : <strong>${eur(TD)}</strong> · <strong>${eur(TE)}</strong> à donner en espèces${TE?` (${eur(TP)} déjà donnés, <strong>${eur(Math.max(0,TE-TP))}</strong> restants)`:''}`:''}</small></div>`;
+  {const cl=vus.filter(m=>(tot[m.id]||0)>0).sort((a,b)=>(tot[b.id]||0)-(tot[a.id]||0));$('mclass-card').hidden=!cl.length;
+   $('mclass-s').textContent=nomAg(ag)+' · '+ml+' · du plus d\'heures au moins d\'heures';
+   $('mclass').innerHTML=cl.map((m,i)=>{const h=tot[m.id]||0,j=jours[m.id]||0,c=calcPaie(h,P[m.id]);
+     return`<div class="mcl" data-mcl="${esc(m.id)}" role="button" tabindex="0"><span class="mcl-r${i?'':' un'}">${i+1}</span><span class="mcl-a">${esc(m.nom.split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())}</span><div class="mcl-m"><b>${esc(m.nom)}</b><small>${j} jour${j>1?'s':''}${c.taux?' · '+eur(c.du)+' à payer':' · taux à mettre'}</small></div><div class="mcl-h"><b>${fmtH(h)}</b><small>${j?fmtH(Math.round(h/j*4)/4)+' / jour':''}</small></div></div>`}).join('')}
   if(document.activeElement?.closest?.('#m-list'))return;
   const COUL_M=['#9c7464','#8c7580','#b07d6e','#7d6a72','#a3746f','#8a7b6c'];
   $('m-list').innerHTML=vus.length?`<div class="mgrid">${vus.map((m,i)=>{const c=calcPaie(tot[m.id],P[m.id]),pay=P[m.id]?.paye,reste=c.esp-(+pay?.montant||0);
@@ -1017,14 +1038,35 @@ $('mo-save').addEventListener('click',async()=>{const f=maFicheMon,d=today(),b=$
 
 // ---------- secrétaire ----------
 
+
+// ---------- grand pavé de chiffres pour les montants (secrétaire) ----------
+let pvIn=null,pvBuf='';
+const pvInputs=()=>MODES.map(m=>$(m.id)).filter(Boolean);
+const pvTexte=b=>(b===''?'0':b.replace('.',','))+' €';
+function pvOuvrir(inp){if(role!=='secretaire')return;pvFermer(true);pvIn=inp;const n=num(inp.value);pvBuf=n?String(n):'';
+  $('pv-l').textContent=MODES.find(m=>m.id===inp.id)?.l||'';$('pv-v').textContent=pvTexte(pvBuf);
+  const L=pvInputs();$('pv-ok').textContent=L.indexOf(inp)===L.length-1?'OK · terminé ✓':'OK · case suivante →';
+  inp.closest('.tile')?.classList.add('pv-act');$('pave').hidden=false;document.body.classList.add('pave-on');
+  setTimeout(()=>{const t=inp.closest('.tile');if(!t)return;const r=t.getBoundingClientRect(),haut=innerHeight-$('pave').offsetHeight;if(r.bottom>haut-12||r.top<70)scrollTo({top:scrollY+r.top-90,behavior:'smooth'})},40)}
+function pvFermer(garderOuvert){if(pvIn)pvIn.closest('.tile')?.classList.remove('pv-act');pvIn=null;if(!garderOuvert){$('pave').hidden=true;document.body.classList.remove('pave-on')}}
+function pvEcrire(){if(!pvIn)return;pvIn.value=pvBuf===''?'':String(+pvBuf);$('pv-v').textContent=pvTexte(pvBuf);majTotal();garderBientot()}
+$('pave').addEventListener('click',e=>{const b=e.target.closest('[data-pv]');if(!b||!pvIn)return;vibre(6);const k=b.dataset.pv;
+  if(k==='ok'){const L=pvInputs(),i=L.indexOf(pvIn);i>=0&&i<L.length-1?pvOuvrir(L[i+1]):pvFermer();return}
+  if(k==='clr')pvBuf='';else if(k==='del')pvBuf=pvBuf.slice(0,-1);
+  else if(k===','){if(!pvBuf.includes('.'))pvBuf=(pvBuf||'0')+'.'}
+  else{const [e0,d0]=pvBuf.split('.');if(d0!==undefined&&d0.length>=2)return;if(d0===undefined&&e0.length>=6)return;pvBuf=pvBuf==='0'?k:pvBuf+k}
+  pvEcrire()});
+document.addEventListener('click',e=>{if(!pvIn)return;if(e.target.closest('#pave')||e.target.closest('.tile'))return;pvFermer()},true);
+function modePave(oui){pvInputs().forEach(i=>{if(oui){i.readOnly=true;i.setAttribute('inputmode','none')}else{i.readOnly=false;i.setAttribute('inputmode','decimal')}});if(!oui)pvFermer()}
+$('r-tiles').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t||role!=='secretaire')return;const i=t.querySelector('input');if(i)pvOuvrir(i)});
 // ---------- récap en 3 étapes (secrétaires) ----------
 const TITRES_ET=['Les paiements','Inscriptions et dépenses','Heures et envoi'];
-function etape(n,defile){const f=$('f');n=Math.max(1,Math.min(3,n));f.dataset.etape=n;$('r-prog-n').textContent='Étape '+n+' sur 3';
+function etape(n,defile){if(typeof pvFermer==='function')pvFermer();const f=$('f');n=Math.max(1,Math.min(3,n));f.dataset.etape=n;$('r-prog-n').textContent='Étape '+n+' sur 3';
   $('r-prog-t').textContent=n===3&&$('r-heures-box').hidden?'Vérifie et envoie':TITRES_ET[n-1];if(n===3)$('r-det-note').open=true;
   if(defile!==false){const y=f.getBoundingClientRect().top+scrollY-70;scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
 $('r-et-suiv').addEventListener('click',()=>{vibre(8);etape(+$('f').dataset.etape+1)});
 $('r-et-prec').addEventListener('click',()=>{vibre(8);etape(+$('f').dataset.etape-1)});
-function modeEtapes(oui){$('f').classList.toggle('etapes',oui);if(oui)etape(1,false)}
+function modeEtapes(oui){$('f').classList.toggle('etapes',oui);modePave(oui);if(oui)etape(1,false)}
 async function demarrerSecretaire(){
   chercherPrenom();
   let nom=maFiche.agence;
